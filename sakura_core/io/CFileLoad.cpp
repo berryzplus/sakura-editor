@@ -167,7 +167,7 @@ ECodeType CFileLoad::FileOpen( LPCWSTR pFileName, bool bBigFile, ECodeType CharC
 		nullptr						// テンプレートファイルのハンドル
 	);
 	if( hFile == INVALID_HANDLE_VALUE ){
-		throw CError_FileOpen();
+		throw CError_FileOpen( ::GetLastError() );
 	}
 	m_hFile = hFile;
 
@@ -177,7 +177,7 @@ ECodeType CFileLoad::FileOpen( LPCWSTR pFileName, bool bBigFile, ECodeType CharC
 		DWORD lastError = ::GetLastError();
 		if( NO_ERROR != lastError ){
 			FileClose();
-			throw CError_FileOpen();
+			throw CError_FileOpen( lastError );
 		}
 	}
 	if (!CFileLoad::IsLoadableSize(fileSize.QuadPart, bBigFile)) {
@@ -195,8 +195,9 @@ ECodeType CFileLoad::FileOpen( LPCWSTR pFileName, bool bBigFile, ECodeType CharC
 			m_pReadBufTop = (const char*)MapViewOfFile( m_hFileMapping, FILE_MAP_READ, 0, 0, 0 );
 		}
 		if( m_pReadBufTop == nullptr ){
+			const DWORD dwError = ::GetLastError();	// FileClose() で上書きされる前に取る
 			FileClose();
-			throw CError_FileOpen();
+			throw CError_FileOpen( dwError );
 		}
 	}
 
@@ -206,6 +207,12 @@ ECodeType CFileLoad::FileOpen( LPCWSTR pFileName, bool bBigFile, ECodeType CharC
 		CharCode = mediator.CheckKanjiCode(m_pReadBufTop, nKanjiCheckLen);
 	}
 	// To Here Jun. 08, 2003
+	// UTF-16 のコードページ番号は、UTF-16 の文字コードセットとして読む(IsValidCodePage() は 1200・1201 を偽とする)
+	if( CharCode == 1200 ){
+		CharCode = CODE_UNICODE;
+	}else if( CharCode == 1201 ){
+		CharCode = CODE_UNICODEBE;
+	}
 	// 不正な文字コードのときはデフォルト(SJIS:無変換)を設定
 	if( !IsValidCodeOrCPType(CharCode) ){
 		CharCode = CODE_DEFAULT;
