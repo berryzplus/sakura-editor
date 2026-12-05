@@ -1876,6 +1876,9 @@ struct EditWndTest : public ::testing::Test, public window::EditorTestSuite, pub
 		// ファイルを閉じたことにする
 		pcEditDoc->m_cDocFile.SetFilePath(L"");
 
+		// ファイルダイアログのモック値をクリアする
+		MockCDlgOpenFile::gm_Files.clear();
+
 		CDiffManager::resetInstance();
 
 		CDlgInput1::resetInstance();
@@ -2355,6 +2358,30 @@ TEST_F(EditWndTest, Command_BEGIN_SELECT001)
 	EXPECT_THAT(cSelectionInfo.IsTextSelected(), IsTrue());
 	ExecEditorCommand(F_BEGIN_SEL);
 	EXPECT_THAT(cSelectionInfo.m_bSelectingLock, IsFalse());
+}
+
+/*!
+ * コマンド：Base64デコードして保存
+ */
+TEST_F(EditWndTest, Command_BASE64DECODE001)
+{
+	const auto& path = dummyPath;
+	MockCDlgOpenFile::gm_Files.emplace_back(path.native());
+
+	ResetText(L"c2FrdXJh");
+
+	ExecEditorCommand(F_SELECTALL);
+
+	ExecEditorCommand(F_BASE64DECODE);
+
+	EXPECT_TRUE(fexist(dummyPath));
+
+	auto input = std::ifstream{ dummyPath, std::ios::binary };
+	const auto actual = std::string{
+		std::istreambuf_iterator<char>{ input },
+		std::istreambuf_iterator<char>{}
+	};
+	EXPECT_THAT(actual, StrEq("sakura"));
 }
 
 /*!
@@ -3180,6 +3207,18 @@ TEST_F(EditWndTest, Command_LEFT001)
 }
 
 /*!
+ * コマンド：カーソル左移動
+ *
+ * 左に移動できなければ、キャレット位置は変わらない
+ */
+TEST_F(EditWndTest, Command_LEFT101)
+{
+	ResetText(L"abc def\n", CLogicPoint(0, 0));
+	ExecEditorCommand(F_LEFT);
+	EXPECT_THAT(GetCaretPos(), CLogicPoint(0, 0));
+}
+
+/*!
  * コマンド：行末まで切り取り(改行単位)
  */
 TEST_F(EditWndTest, Command_LineCutToEnd001)
@@ -3762,6 +3801,18 @@ TEST_F(EditWndTest, Command_RIGHT001)
 }
 
 /*!
+ * コマンド：カーソル右移動
+ *
+ * 右に移動できなければ、キャレット移動しない
+ */
+TEST_F(EditWndTest, Command_RIGHT101)
+{
+	ResetText(L"abc def\n", CLogicPoint(0, 1));
+	ExecEditorCommand(F_RIGHT);
+	EXPECT_THAT(GetCaretPos(), CLogicPoint(0, 1));
+}
+
+/*!
  * コマンド：右TRIM(行末空白の除去)
  */
 TEST_F(EditWndTest, Command_RTRIM001)
@@ -3937,6 +3988,30 @@ TEST_F(EditWndTest, Command_UP2001)
 	ResetText(L"abc def\nghi\njkl\n", CLogicPoint(1, 2));
 	ExecEditorCommand(F_UP2);
 	EXPECT_THAT(GetCaretPos(), CLogicPoint(1, 0));
+}
+
+/*!
+ * コマンド：uudecodeして保存
+ */
+TEST_F(EditWndTest, Command_UUDECODE001)
+{
+	const auto& path = dummyPath;
+	MockCDlgOpenFile::gm_Files.emplace_back(path.native());
+
+	ResetText(L"begin 666 test\r\n&<V%K=7)A\r\n \r\nend\r\n");
+
+	ExecEditorCommand(F_SELECTALL);
+
+	ExecEditorCommand(F_UUDECODE);
+
+	EXPECT_TRUE(fexist(dummyPath));
+
+	auto input = std::ifstream{ dummyPath, std::ios::binary };
+	const auto actual = std::string{
+		std::istreambuf_iterator<char>{ input },
+		std::istreambuf_iterator<char>{}
+	};
+	EXPECT_THAT(actual, StrEq("sakura"));
 }
 
 /*!
@@ -4440,6 +4515,26 @@ TEST_F(EditWndTest, CViewCommander_IsCommandUnavailable002)
 	EXPECT_FALSE(GetActiveView().GetCommander().IsCommandUnavailable(F_REDO));
 	EXPECT_FALSE(GetActiveView().GetCommander().IsCommandUnavailable(F_UNDO));
 	EXPECT_FALSE(GetActiveView().GetCommander().IsCommandUnavailable(F_WCHAR));
+}
+
+/*!
+ * 操作対象テキストを選択しないと無効とする機能
+ */
+TEST_F(EditWndTest, CViewCommander_IsCommandUnavailable003)
+{
+	ResetText(L"test");
+
+	// 選択ありにする
+	ExecEditorCommand(F_SELECTALL);
+
+	EXPECT_FALSE(GetActiveView().GetCommander().IsCommandUnavailable(F_BASE64DECODE));
+	EXPECT_FALSE(GetActiveView().GetCommander().IsCommandUnavailable(F_UUDECODE));
+
+	// 選択を解除する
+	GetSelectionInfo().DisableSelectArea(false);
+
+	EXPECT_TRUE(GetActiveView().GetCommander().IsCommandUnavailable(F_BASE64DECODE));
+	EXPECT_TRUE(GetActiveView().GetCommander().IsCommandUnavailable(F_UUDECODE));
 }
 
 /*!
