@@ -43,18 +43,14 @@ public:
 	CWSHPlug(Me&&) noexcept = delete;
 	Me& operator = (Me&&) noexcept = delete;
 
-	~CWSHPlug() override {
-		if( m_Wsh ){
-			delete m_Wsh;
-			m_Wsh = nullptr;
-		}
-	}
-
-	CWSHMacroManager* m_Wsh = nullptr;
+	~CWSHPlug() override = default;
 };
 
 class CWSHPlugin final : public CPlugin
 {
+private:
+	using CWSHMacroManageHolder = std::unique_ptr<CWSHMacroManager>;
+
 	using Me = CWSHPlugin;
 
 	//コンストラクタ
@@ -95,6 +91,7 @@ public:
 	//メンバ変数
 private:
 	bool m_bUseCache = false;
+	CWSHMacroManageHolder m_Wsh = nullptr;
 };
 
 #endif /* SAKURA_CWSHPLUGIN_C424AA2D_B0A3_4170_9566_7F316368EDAF_H_ */

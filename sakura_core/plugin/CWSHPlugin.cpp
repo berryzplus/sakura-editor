@@ -62,7 +62,7 @@ bool CWSHPlugin::InvokePlug(
 
 	auto& wshPlug = static_cast<CWSHPlug&>(plug);
 
-	auto pWsh = wshPlug.m_Wsh;
+	auto pWsh = m_Wsh ? m_Wsh.get() : nullptr;
 
 	// キャッシュを使わない、または、キャッシュがない場合
 	if (!m_bUseCache ||
@@ -85,7 +85,7 @@ bool CWSHPlugin::InvokePlug(
 
 		// キャッシュを更新する
 		if (m_bUseCache) {
-			wshPlug.m_Wsh = wshHolder.release();
+			m_Wsh.swap(wshHolder);
 		}
 	}
 
