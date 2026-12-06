@@ -52,26 +52,41 @@ bool CWSHPlugin::ReadPluginOption( [[maybe_unused]] CDataProfile *cProfile )
 }
 
 //プラグを実行する
-bool CWSHPlugin::InvokePlug( CEditView* view, CPlug& plug, CWSHIfObj::List& params )
+bool CWSHPlugin::InvokePlug(
+	CEditView* view,
+	CPlug& plug,
+	CWSHIfObj::List& params
+)
 {
-	CWSHPlug& wshPlug = static_cast<CWSHPlug&>( plug );
-	CWSHMacroManager* pWsh = nullptr;
+	auto wshHolder = std::unique_ptr<CWSHMacroManager>();
 
-	if( !m_bUseCache || wshPlug.m_Wsh == nullptr ){
+	auto& wshPlug = static_cast<CWSHPlug&>(plug);
+
+	auto pWsh = wshPlug.m_Wsh;
+
+	// キャッシュを使わない、または、キャッシュがない場合
+	if (!m_bUseCache ||
+		!pWsh)
+	{
 		CFilePath path( plug.m_cPlugin.GetFilePath( plug.m_sHandler ).c_str() );
 
 		pWsh = (CWSHMacroManager*)CWSHMacroManager::Creator( path.GetExt( true ) );
 		if( pWsh == nullptr ){ return false; }
 
-		BOOL bLoadResult = pWsh->LoadKeyMacro( G_AppInstance(), path );
-		if ( !bLoadResult ){
+		// 一旦スマートポインターに入れる
+		wshHolder.reset(pWsh);
+
+		if (const auto bLoadResult = pWsh->LoadKeyMacro(G_AppInstance(), path);
+			!bLoadResult)
+		{
 			ErrorMessage( nullptr, LS(STR_WSHPLUG_LOADMACRO), static_cast<const WCHAR*>(path) );
-			delete pWsh;
 			return false;
 		}
 
-	}else{
-		pWsh = wshPlug.m_Wsh;
+		// キャッシュを更新する
+		if (m_bUseCache) {
+			wshPlug.m_Wsh = wshHolder.release();
+		}
 	}
 
 	auto disp = CIfObj::make_instance<CPluginIfObj>(*this);
@@ -84,13 +99,6 @@ bool CWSHPlugin::InvokePlug( CEditView* view, CPlug& plug, CWSHIfObj::List& para
 	pWsh->ExecKeyMacro2( view, FA_NONRECORD | FA_FROMMACRO );
 
 	pWsh->ClearParam();
-
-	if( m_bUseCache ){
-		wshPlug.m_Wsh = pWsh;
-	}else{
-		// 終わったら解放
-		delete pWsh;
-	}
 
 	return true;
 }
