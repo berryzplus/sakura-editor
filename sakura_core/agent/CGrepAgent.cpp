@@ -368,6 +368,21 @@ std::wstring FormatFileOpenError( const WCHAR* pszFullPath, DWORD dwError )
 }
 
 /*!
+	@brief 編集中のテキストの検索(:HWND:)で、対象のウィンドウの今の行数を取る
+
+	@param[in]	hWnd	対象のウィンドウ。nullptr(ファイルを検索する)なら空を返す
+	@return	行数。取れないときは空(検索するときに CFileLoadOrWnd::FileOpen() がエラーにする)
+*/
+std::optional<int> GetTargetLineCount( HWND hWnd )
+{
+	DWORD_PTR dwLineCount = 0;
+	if( !hWnd || 0 == ::SendMessageTimeout( hWnd, MYWM_GETLINECOUNT, 0, 0, SMTO_NORMAL, 10000, &dwLineCount ) ){
+		return std::nullopt;
+	}
+	return int( dwLineCount );
+}
+
+/*!
 	@brief Grep の文字コードセットの指定が使える値かを返す
 
 	ダイアログは一覧から選ぶが、マクロの 5 番目の引数と -GCODE は値を確かめずに渡ってくる。
@@ -383,6 +398,77 @@ bool IsValidGrepCharSet( ECodeType nCharSet )
 		|| 1200 == nCharSet
 		|| 1201 == nCharSet
 		|| IsValidCodeOrCPType( nCharSet );
+}
+
+/*!
+	@brief 標準出力がディスクのファイルなら、そのファイルの名前とボリューム・ファイルの番号を返す
+
+	-GOPT=U の結果を、検索するフォルダーの中のファイルに受けると、書いている結果をそのファイルから読んで検索する。
+	そのファイルを検索・置換の対象から外すのに使う。
+
+	@param[in]	bStdout	標準出力に書くか(-GOPT=U)
+	@return	標準出力を受けるファイル。bStdout が false のとき・標準出力がディスクのファイルでない(コンソール・パイプ)とき・情報を取れないときは空
+*/
+std::optional<SGrepStdoutFile> GetStdoutFile( bool bStdout )
+{
+	if( !bStdout ){
+		return std::nullopt;
+	}
+	HANDLE hOut = ::GetStdHandle( STD_OUTPUT_HANDLE );
+	if( !hOut || INVALID_HANDLE_VALUE == hOut || FILE_TYPE_DISK != ::GetFileType( hOut ) ){
+		return std::nullopt;
+	}
+	BY_HANDLE_FILE_INFORMATION info{};
+	if( !::GetFileInformationByHandle( hOut, &info ) ){
+		return std::nullopt;
+	}
+	// ファイル名は、対象のファイルを開いて比べる前の絞り込みに使う
+	const DWORD cchPath = ::GetFinalPathNameByHandleW( hOut, nullptr, 0, FILE_NAME_NORMALIZED );
+	if( 0 == cchPath ){
+		return std::nullopt;
+	}
+	std::wstring strPath( cchPath, L'\0' );
+	const DWORD cchCopied = ::GetFinalPathNameByHandleW( hOut, strPath.data(), cchPath, FILE_NAME_NORMALIZED );
+	if( 0 == cchCopied || cchPath <= cchCopied ){
+		return std::nullopt;
+	}
+	strPath.resize( cchCopied );
+	return SGrepStdoutFile{
+		strPath.substr( strPath.find_last_of( L'\\' ) + 1 ),
+		info.dwVolumeSerialNumber,
+		( static_cast<ULONGLONG>( info.nFileIndexHigh ) << 32 ) | info.nFileIndexLow
+	};
+}
+
+/*!
+	@brief フォルダーの中のファイルが、標準出力を受けるファイルかを返す
+
+	名前が同じときだけファイルを開き、ボリュームとファイルの番号で比べる。
+	パスの書き方(大文字・小文字、短い名前など)が違っても、同じファイルなら同じとする。
+
+	@param[in]	folder		検索するフォルダー(末尾の \ は無い)
+	@param[in]	file		フォルダーからの相対のファイル名(検索キーにフォルダーを含むと sub\a.txt の形)
+	@param[in]	stdoutFile	標準出力を受けるファイル(GetStdoutFile() の結果)
+*/
+bool IsStdoutFile( std::wstring_view folder, std::wstring_view file, const SGrepStdoutFile& stdoutFile )
+{
+	// 名前が違えば開かない(対象のファイルをすべて開き直すと遅くなるため)
+	if( const auto name = file.substr( file.find_last_of( L"\\/" ) + 1 );
+		CSTR_EQUAL != ::CompareStringOrdinal( name.data(), int( name.length() ), stdoutFile.strName.c_str(), int( stdoutFile.strName.length() ), TRUE ) ){
+		return false;
+	}
+	// 属性だけを読む(書き込み中のファイルでも、共有の指定によらず開ける)
+	const std::wstring strPath = std::format( L"{}\\{}", folder, file );
+	HANDLE hFile = ::CreateFileW( strPath.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr );
+	if( INVALID_HANDLE_VALUE == hFile ){
+		return false;
+	}
+	BY_HANDLE_FILE_INFORMATION info{};
+	const bool bGotInfo = ::GetFileInformationByHandle( hFile, &info ) != FALSE;
+	::CloseHandle( hFile );
+	return bGotInfo
+		&& info.dwVolumeSerialNumber == stdoutFile.dwVolumeSerialNumber
+		&& ( ( static_cast<ULONGLONG>( info.nFileIndexHigh ) << 32 ) | info.nFileIndexLow ) == stdoutFile.nFileIndex;
 }
 
 } // namespace grep
@@ -441,12 +527,14 @@ class CFileLoadOrWnd{
 	HWND m_hWnd;
 	int m_nLineCurrent;
 	int m_nLineNum;
+	std::optional<int> m_optMaxLineNum;	//!< 編集中のテキストを読む行数の上限(空なら今の行数まで)
 public:
-	CFileLoadOrWnd(const SEncodingConfig& encode, HWND hWnd)
+	CFileLoadOrWnd(const SEncodingConfig& encode, HWND hWnd, std::optional<int> optMaxLineNum = std::nullopt)
 		: m_cfl(encode)
 		, m_hWnd(hWnd)
 		, m_nLineCurrent(0)
 		, m_nLineNum(0)
+		, m_optMaxLineNum(optMaxLineNum)
 	{
 	}
 	~CFileLoadOrWnd() = default;
@@ -460,6 +548,7 @@ public:
 			}
 			m_nLineCurrent = 0;
 			m_nLineNum = (int)dwMsgResult;
+			m_nLineNum = std::min( m_nLineNum, m_optMaxLineNum.value_or( m_nLineNum ) );
 			::SendMessageAny(m_hWnd, MYWM_GETFILEINFO, 0, 0);
 			const EditInfo* editInfo = &GetDllShareData().m_sWorkBuffer.m_EditInfo_MYWM_GETFILEINFO;
 			return editInfo->m_nCharCode;
@@ -1082,6 +1171,12 @@ DWORD CGrepAgent::DoGrep(
 	cmemMessage.AppendString( L"\r\n\r\n" );
 	nWork = cmemMessage.GetStringLength();
 	pszWork = cmemMessage.GetStringPtr();
+
+	// 編集中のテキストを検索するときは、見出しを足す前の行までを検索する。
+	// 結果のウィンドウで「編集中のテキストから検索」をすると、対象と出力先が同じ文書になり、
+	// これから足す見出し(検索キーを含む)を検索してしまうため(#1936)
+	const auto optTargetLineCount = grep::GetTargetLineCount( hWndTarget );
+
 //@@@ 2002.01.03 YAZAKI Grep直後はカーソルをGrep直前の位置に動かす
 	CLayoutInt tmp_PosY_Layout = pcViewDst->m_pcEditDoc->m_cLayoutMgr.GetLineCount();
 	if( 0 < nWork && sGrepOption.bGrepHeader ){
@@ -1120,7 +1215,9 @@ DWORD CGrepAgent::DoGrep(
 
 	// 検索の条件と列挙の条件(全ファイル・全フォルダーで共通)
 	const SGrepSearchCond cond{ gi.cmGrepKey.GetStringPtr(), cmemReplace, gi.sGrepSearchOption, sGrepOption, pattern, vWorkerRegexps };
-	const SGrepEnumCond enumCond{ cGrepEnumKeys, cGrepExceptAbsFiles, cGrepExceptAbsFolders };
+	// -GOPT=U で標準出力をファイルに受けるときは、そのファイルを検索・置換しない(書いている結果を検索するため)
+	const auto optStdoutFile = grep::GetStdoutFile( sGrepOption.bGrepStdout );
+	const SGrepEnumCond enumCond{ cGrepEnumKeys, cGrepExceptAbsFiles, cGrepExceptAbsFolders, optStdoutFile };
 
 	int nGrepTreeResult = 0;
 
@@ -1143,7 +1240,7 @@ DWORD CGrepAgent::DoGrep(
 				(sGrepOption.bGrepSeparateFolder && sGrepOption.bGrepOutputBaseFolder ? L"" : szWindowPath),
 				(sGrepOption.bGrepSeparateFolder ? szWindowName : currentFile.c_str() + nPathLen)
 			};
-			int nTreeRet = DoGrepFile( cond, &cRegexp, out, hwnd, path );
+			int nTreeRet = DoGrepFile( cond, &cRegexp, out, hwnd, path, optTargetLineCount );
 			if( nTreeRet == -1 ){
 				nGrepTreeResult = -1;
 				break;
@@ -1236,12 +1333,14 @@ DWORD CGrepAgent::DoGrep(
 	@param[in]	pszPath				検索するフォルダー
 	@param[in]	cGrepEnumKeys		検索対象ファイル・除外のパターン
 	@param[in]	cGrepExceptAbsFiles	除外ファイル(絶対パス)
+	@param[in]	optStdoutFile		標準出力を受けるファイル(-GOPT=U。対象にしない)
 	@return 対象ファイル(列挙した順)
 */
 std::vector<CGrepAgent::SGrepTargetFile> CGrepAgent::EnumerateGrepTargetFiles(
 	const WCHAR*		pszPath,
 	CGrepEnumKeys&		cGrepEnumKeys,
-	CGrepEnumFiles&		cGrepExceptAbsFiles
+	CGrepEnumFiles&		cGrepExceptAbsFiles,
+	const std::optional<grep::SGrepStdoutFile>&	optStdoutFile
 )
 {
 	CGrepEnumOptions cGrepEnumOptions;
@@ -1252,7 +1351,12 @@ std::vector<CGrepAgent::SGrepTargetFile> CGrepAgent::EnumerateGrepTargetFiles(
 	const int count = cGrepEnumFilterFiles.GetCount();
 	vFiles.reserve( count );
 	for( int i = 0; i < count; i++ ){
-		vFiles.emplace_back( cGrepEnumFilterFiles.GetFileName( i ), cGrepEnumFilterFiles.GetFileSize( i ) );
+		const WCHAR* pszFileName = cGrepEnumFilterFiles.GetFileName( i );
+		// 標準出力を受けるファイル(-GOPT=U)は、書いている結果を読むことになるので対象にしない
+		if( optStdoutFile && grep::IsStdoutFile( pszPath, pszFileName, *optStdoutFile ) ){
+			continue;
+		}
+		vFiles.emplace_back( pszFileName, cGrepEnumFilterFiles.GetFileSize( i ) );
 	}
 	return vFiles;
 }
@@ -1645,7 +1749,7 @@ int CGrepAgent::DoGrepTree(
 	/*
 	 * カレントフォルダーのファイルを探索する。
 	 */
-	if( const std::vector<SGrepTargetFile> vFiles = EnumerateGrepTargetFiles( pszPath, enumCond.cGrepEnumKeys, enumCond.cGrepExceptAbsFiles );
+	if( const std::vector<SGrepTargetFile> vFiles = EnumerateGrepTargetFiles( pszPath, enumCond.cGrepEnumKeys, enumCond.cGrepExceptAbsFiles, enumCond.optStdoutFile );
 		-1 == DoGrepFiles( cond, pRegexp, out, vFiles, pszPath, pszBasePath ) ){
 		goto cancel_return;
 	}
@@ -1706,7 +1810,8 @@ int CGrepAgent::DoGrepFile(
 	CBregexp*				pRegexp,			//!< [in] 正規表現コンパイルデータ。既にコンパイルされている必要がある
 	SGrepOutput&			out,				//!< [i/o] 結果の出力先と出力の状態
 	HWND					hWndTarget,			//!< [in] 対象Windows(NULLでファイル)
-	const SGrepFilePath&	path				//!< [in] 検索するファイルの名前とパス
+	const SGrepFilePath&	path,				//!< [in] 検索するファイルの名前とパス
+	std::optional<int>		optTargetLineCount	//!< [in] 編集中のテキストを読む行数の上限(空なら今の行数まで)
 )
 {
 	// 構造体にまとめた引数を、本体で使ってきた名前で受ける(置換後文字列は使わない)
@@ -1722,7 +1827,7 @@ int CGrepAgent::DoGrepFile(
 	if( !CDocTypeManager().GetTypeConfigMini( CDocTypeManager().GetDocumentTypeOfPath( pszFile ), &type ) ){
 		return -1;
 	}
-	CFileLoadOrWnd	cfl( type->m_encoding, hWndTarget );	// 2012/12/18 Uchi 検査するファイルのデフォルトの文字コードを取得する様に
+	CFileLoadOrWnd	cfl( type->m_encoding, hWndTarget, optTargetLineCount );	// 2012/12/18 Uchi 検査するファイルのデフォルトの文字コードを取得する様に
 	int		nOldPercent = 0;
 
 	auto nKeyLen = int(wcslen(pszKey));
