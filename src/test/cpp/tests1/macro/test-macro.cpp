@@ -248,10 +248,31 @@ TEST_F(MacroMgrTest, CKeyMacroMgr001)
 	EXPECT_THAT(mgr->LoadKeyMacroStr(unusedArg1, L"S_ReplaceAll()"), IsTrue());
 	EXPECT_THAT(mgr->ExecKeyMacro(&pcEditWnd->GetActiveView(), 0), IsFalse());
 
+	EXPECT_THAT(mgr->LoadKeyMacroStr(unusedArg1, L"S_Replace('置換文字列がなくて失敗')"), IsTrue());
+	EXPECT_THAT(mgr->ExecKeyMacro(&pcEditWnd->GetActiveView(), 0), IsFalse());
+
+	EXPECT_THAT(mgr->LoadKeyMacroStr(unusedArg1, L"S_ReplaceAll('置換文字列がなくて失敗')"), IsTrue());
+	EXPECT_THAT(mgr->ExecKeyMacro(&pcEditWnd->GetActiveView(), 0), IsFalse());
+
 	EXPECT_THAT(mgr->LoadKeyMacroStr(unusedArg1, L"S_GrepReplace()"), IsTrue());
 	EXPECT_THAT(mgr->ExecKeyMacro(&pcEditWnd->GetActiveView(), 0), IsFalse());
 
 	EXPECT_THAT(mgr->LoadKeyMacroStr(unusedArg1, L"S_Grep()"), IsTrue());
+	EXPECT_THAT(mgr->ExecKeyMacro(&pcEditWnd->GetActiveView(), 0), IsFalse());
+
+	EXPECT_THAT(mgr->LoadKeyMacroStr(unusedArg1, L"S_GrepReplace('置換文字列がなくて失敗')"), IsTrue());
+	EXPECT_THAT(mgr->ExecKeyMacro(&pcEditWnd->GetActiveView(), 0), IsFalse());
+
+	EXPECT_THAT(mgr->LoadKeyMacroStr(unusedArg1, L"S_GrepReplace('検索キー', 'ファイル種別が未指定')"), IsTrue());
+	EXPECT_THAT(mgr->ExecKeyMacro(&pcEditWnd->GetActiveView(), 0), IsFalse());
+
+	EXPECT_THAT(mgr->LoadKeyMacroStr(unusedArg1, L"S_Grep('ファイル種別が未指定')"), IsTrue());
+	EXPECT_THAT(mgr->ExecKeyMacro(&pcEditWnd->GetActiveView(), 0), IsFalse());
+
+	EXPECT_THAT(mgr->LoadKeyMacroStr(unusedArg1, L"S_GrepReplace('検索キー', '置換文字列', 'フォルダーが未指定')"), IsTrue());
+	EXPECT_THAT(mgr->ExecKeyMacro(&pcEditWnd->GetActiveView(), 0), IsFalse());
+
+	EXPECT_THAT(mgr->LoadKeyMacroStr(unusedArg1, L"S_Grep('検索キー', 'フォルダーが未指定')"), IsTrue());
 	EXPECT_THAT(mgr->ExecKeyMacro(&pcEditWnd->GetActiveView(), 0), IsFalse());
 
 	EXPECT_THAT(mgr->LoadKeyMacroStr(unusedArg1, L"S_FileOpen()"), IsTrue());
@@ -540,6 +561,49 @@ TEST_F(MacroMgrTest, Command_INSFILE001)
 }
 
 /*!
+ * マクロコマンド：スリープ
+ */
+TEST_F(MacroMgrTest, Command_MACROSLEEP001)
+{
+	CWSHMacroManager::declare();
+
+	auto mgr = std::unique_ptr<CMacroManagerBase>(CMacroFactory::getInstance()->Create(L"js"));
+
+	const HINSTANCE unusedArg1 = nullptr;
+
+	auto& view = pcEditWnd->GetActiveView();
+
+	EXPECT_TRUE(mgr->LoadKeyMacroStr(unusedArg1, L"Sleep(10);"));
+	EXPECT_TRUE(mgr->ExecKeyMacro(&view, 0));
+}
+
+/*!
+ * マクロコマンド：メッセージボックスを出す
+ */
+TEST_F(MacroMgrTest, Command_MESSAGEBOX001)
+{
+	CWSHMacroManager::declare();
+
+	auto mgr = std::unique_ptr<CMacroManagerBase>(CMacroFactory::getInstance()->Create(L"js"));
+
+	const HINSTANCE unusedArg1 = nullptr;
+
+	auto& view = pcEditWnd->GetActiveView();
+
+	User32::setInstance<MockUser32>();
+
+	auto pUser32 = (MockUser32*)User32::getInstance();
+	EXPECT_CALL(*pUser32, MessageBoxExW(_, _, _, _, _))
+		.Times(2)
+		.WillRepeatedly(Return(MB_OK));
+
+	EXPECT_TRUE(mgr->LoadKeyMacroStr(unusedArg1, L"MessageBox('test', 0x20); WarnMsg('test');"));
+	EXPECT_TRUE(mgr->ExecKeyMacro(&view, 0));
+
+	User32::resetInstance();
+}
+
+/*!
  * マクロコマンド：ビープを鳴らす
  */
 TEST_F(MacroMgrTest, Command_MSGBEEP001)
@@ -667,6 +731,23 @@ TEST_F(MacroMgrTest, Command_PUTFILE002)
 		std::istreambuf_iterator<char>{}
 	};
 	EXPECT_THAT(actual, StrEq("This"));
+}
+
+/*!
+ * マクロコマンド：アンドゥバッファを操作する
+ */
+TEST_F(MacroMgrTest, Command_UNDOBUFFER001)
+{
+	CWSHMacroManager::declare();
+
+	auto mgr = std::unique_ptr<CMacroManagerBase>(CMacroFactory::getInstance()->Create(L"js"));
+
+	const HINSTANCE unusedArg1 = nullptr;
+
+	auto& view = pcEditWnd->GetActiveView();
+
+	EXPECT_TRUE(mgr->LoadKeyMacroStr(unusedArg1, L"AddRefUndoBuffer(); AppendUndoBufferCursor(); CommitUndoBuffer(); SetUndoBuffer();"));
+	EXPECT_TRUE(mgr->ExecKeyMacro(&view, 0));
 }
 
 /*!
