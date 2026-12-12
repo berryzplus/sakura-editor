@@ -41,6 +41,186 @@ Parent = self().
 	{ ok, Value } -> Value
 end.)ERLANG";
 
+constexpr std::array g_RecordableFunctions{
+	F_FILE_REOPEN,
+	F_FILE_REOPEN_SJIS,
+	F_FILE_REOPEN_JIS,
+	F_FILE_REOPEN_EUC,
+	F_FILE_REOPEN_LATIN1,
+	F_FILE_REOPEN_UNICODE,
+	F_FILE_REOPEN_UNICODEBE,
+	F_FILE_REOPEN_UTF8,
+	F_FILE_REOPEN_CESU8,
+	F_FILE_REOPEN_UTF7,
+	F_WCHAR,
+	F_IME_CHAR,
+	F_UNDO,
+	F_REDO,
+	F_DELETE,
+	F_DELETE_BACK,
+	F_WordDeleteToStart,
+	F_WordDeleteToEnd,
+	F_WordCut,
+	F_WordDelete,
+	F_LineCutToStart,
+	F_LineCutToEnd,
+	F_LineDeleteToStart,
+	F_LineDeleteToEnd,
+	F_CUT_LINE,
+	F_DELETE_LINE,
+	F_DUPLICATELINE,
+	F_MOVELINE_UP,
+	F_MOVELINE_DOWN,
+	F_INDENT_TAB,
+	F_UNINDENT_TAB,
+	F_INDENT_SPACE,
+	F_UNINDENT_SPACE,
+	F_LTRIM,
+	F_RTRIM,
+	F_SORT_ASC,
+	F_SORT_DESC,
+	F_MERGE,
+	F_UP,
+	F_DOWN,
+	F_LEFT,
+	F_RIGHT,
+	F_HalfPageUp,
+	F_HalfPageDown,
+	F_1PageUp,
+	F_1PageDown,
+	F_UP2,
+	F_DOWN2,
+	F_GOLINETOP,
+	F_GOLINEEND,
+	F_GOFILETOP,
+	F_GOFILEEND,
+	F_WORDLEFT,
+	F_WORDRIGHT,
+	F_CURLINECENTER,
+	F_CURLINETOP,
+	F_CURLINEBOTTOM,
+	F_JUMPHIST_PREV,
+	F_JUMPHIST_NEXT,
+	F_JUMPHIST_SET,
+	F_MODIFYLINE_NEXT,
+	F_MODIFYLINE_PREV,
+	F_SELECTWORD,
+	F_SELECTALL,
+	F_SELECTLINE,
+	F_BEGIN_SEL,
+	F_UP_SEL,
+	F_DOWN_SEL,
+	F_LEFT_SEL,
+	F_RIGHT_SEL,
+	F_UP2_SEL,
+	F_DOWN2_SEL,
+	F_WORDLEFT_SEL,
+	F_WORDRIGHT_SEL,
+	F_GOLINETOP_SEL,
+	F_GOLINEEND_SEL,
+	F_HalfPageUp_Sel,
+	F_HalfPageDown_Sel,
+	F_1PageUp_Sel,
+	F_1PageDown_Sel,
+	F_GOFILETOP_SEL,
+	F_GOFILEEND_SEL,
+	F_MODIFYLINE_NEXT_SEL,
+	F_MODIFYLINE_PREV_SEL,
+	F_BEGIN_BOX,
+	F_UP_BOX,
+	F_DOWN_BOX,
+	F_LEFT_BOX,
+	F_RIGHT_BOX,
+	F_UP2_BOX,
+	F_DOWN2_BOX,
+	F_WORDLEFT_BOX,
+	F_WORDRIGHT_BOX,
+	F_GOLOGICALLINETOP_BOX,
+	F_GOLINETOP_BOX,
+	F_GOLINEEND_BOX,
+	F_HalfPageUp_BOX,
+	F_HalfPageDown_BOX,
+	F_1PageUp_BOX,
+	F_1PageDown_BOX,
+	F_GOFILETOP_BOX,
+	F_GOFILEEND_BOX,
+	F_CUT,
+	F_COPY,
+	F_COPY_ADDCRLF,
+	F_COPY_CRLF,
+	F_PASTE,
+	F_PASTEBOX,
+	F_INSTEXT_W,
+	F_COPYLINES,
+	F_COPYLINESASPASSAGE,
+	F_COPYLINESWITHLINENUMBER,
+	F_COPY_COLOR_HTML,
+	F_COPY_COLOR_HTML_LINENUMBER,
+	F_COPYPATH,
+	F_COPYDIRPATH,
+	F_COPYTAG,
+	F_COPYFNAME,
+	F_CREATEKEYBINDLIST,
+	F_INS_DATE,
+	F_INS_TIME,
+	F_CTRL_CODE,
+	F_INS_FILE_USED_RECENTLY,
+	F_INS_FOLDER_USED_RECENTLY,
+	F_TOLOWER,
+	F_TOUPPER,
+	F_TOHANKAKU,
+	F_TOHANKATA,
+	F_TOZENEI,
+	F_TOHANEI,
+	F_TOZENKAKUKATA,
+	F_TOZENKAKUHIRA,
+	F_HANKATATOZENKATA,
+	F_HANKATATOZENHIRA,
+	F_TABTOSPACE,
+	F_SPACETOTAB,
+	F_CODECNV_AUTO2SJIS,
+	F_CODECNV_EMAIL,
+	F_CODECNV_EUC2SJIS,
+	F_CODECNV_UNICODE2SJIS,
+	F_CODECNV_UNICODEBE2SJIS,
+	F_CODECNV_UTF82SJIS,
+	F_CODECNV_UTF72SJIS,
+	F_CODECNV_SJIS2JIS,
+	F_CODECNV_SJIS2EUC,
+	F_CODECNV_SJIS2UTF8,
+	F_CODECNV_SJIS2UTF7,
+	F_SEARCH_NEXT,
+	F_SEARCH_PREV,
+	F_REPLACE,
+	F_REPLACE_ALL,
+	F_SEARCH_CLEARMARK,
+	F_JUMP_SRCHSTARTPOS,
+	F_GREP,
+	F_JUMP,
+	F_TAGJUMP,
+	F_TAGJUMPBACK,
+	F_BRACKETPAIR,
+	F_BOOKMARK_SET,
+	F_BOOKMARK_NEXT,
+	F_BOOKMARK_PREV,
+	F_BOOKMARK_RESET,
+	F_BOOKMARK_PATTERN,
+	F_FUNCLIST_NEXT,
+	F_FUNCLIST_PREV,
+	F_CHGMOD_INS,
+	F_CHG_CHARSET,
+	F_CHGMOD_EOL,
+	F_CANCEL_MODE,
+	F_EXECEXTMACRO,
+	F_SETFONTSIZE,
+	F_TEXTWRAPMETHOD,
+	F_SELECT_COUNT_MODE,
+	F_EXECMD,
+	F_REDRAW,
+	F_WIN_OUTPUT,
+	F_TOPMOST,
+};
+
 std::filesystem::path find_dll_in_the_path(const std::filesystem::path& dllname)
 {
 	std::wstring envPath(std::numeric_limits<short>::max() + 1, L'\0');
@@ -301,7 +481,12 @@ TEST_F(MacroMgrTest, CKeyMacroMgr001)
 	CMacroFactory::getInstance()->Unregister(CKeyMacroMgr::Creator);
 
 	std::array<LPARAM, 4> lparams = {};
-	pcSMacroMgr->Append(STAND_KEYMACRO, F_CHGMOD_INS, std::data(lparams), &pcEditWnd->GetActiveView());
+	for (const auto& eFunc : g_RecordableFunctions) {
+		// GREPだけエラーになるので除外
+		if (F_GREP == eFunc) continue;
+
+		EXPECT_NO_THROW(pcSMacroMgr->Append(STAND_KEYMACRO, eFunc, std::data(lparams), &GetActiveView()))  << L"unexpected: " << ::testing::PrintToString(eFunc);
+	}
 }
 
 /*!
@@ -1416,7 +1601,6 @@ TEST(CSMacroMgr, GetFuncInfoByName101)
 	EXPECT_THAT(CSMacroMgr::GetFuncInfoByName(nullptr, nullptr, nullptr), F_INVALID);
 }
 
-//! Grep マクロの引数から GrepInfo を作る: フラグが無ければ既定値(該当部分・ノーマル)
 TEST(CMacro, MakeGrepInfoDefault)
 {
 	const GrepInfo gi = CMacro::MakeGrepInfo(L"key", nullptr, L"*.txt", LR"(C:\work)", 0x00, CODE_SJIS);
@@ -1531,6 +1715,20 @@ TEST_F(MacroMgrTest, RecordGrepExceptFileRegexp)
 
 	EXPECT_THAT(flagOn & 0x800000, Ne(0));
 	EXPECT_THAT(flagOff & 0x800000, Eq(0));
+}
+
+/*!
+ * @brief キーマクロに記録可能な機能をチェックする
+ */
+TEST(CMacro, RecordableFunctions)
+{
+	const auto isRecordableFunc = [](int nFuncID) {
+		return CSMacroMgr::CanFuncIsKeyMacro(nFuncID);
+	};
+
+	for (const auto eFunc : g_RecordableFunctions) {
+		EXPECT_TRUE(isRecordableFunc(eFunc)) << L"unexpected unrecordable: " << eFunc;
+	}
 }
 
 } // namespace macro
