@@ -75,7 +75,15 @@ void CViewCommander::Command_GREP_DIALOG( void )
 	if( !nRet ){
 		return;
 	}
-	HandleCommand(F_GREP, true, 0, 0, 0, 0);	//	GREPコマンドの発行
+	// 編集中のテキストから検索する Grep は、再生のときに同じテキストを指せないので、キーマクロに記録しない
+	EFunctionCode eGrep = F_GREP;
+	if( GetEditWindow()->m_cDlgGrep.m_bFromThisText &&
+		GetDllShareData().m_sFlags.m_bRecordingKeyMacro &&
+		GetDllShareData().m_sFlags.m_hwndRecordingKeyMacro == GetMainWindow() ){
+		InfoMessage( m_pCommanderView->GetHwnd(), LS(STR_GREP_THISTEXT_NOT_RECORDED) );
+		eGrep = static_cast<EFunctionCode>( F_GREP | FA_NONRECORD );
+	}
+	HandleCommand(eGrep, true, 0, 0, 0, 0);	//	GREPコマンドの発行
 }
 
 /*! GREP実行
@@ -136,10 +144,12 @@ void CViewCommander::Command_GREP_REPLACE_DLG( void )
 		cDlgGrepRep.m_strText = cmemCurText.GetStringPtr();
 		cDlgGrepRep.m_bSetText = true;
 	}
-	if( 0 < GetDllShareData().m_sSearchKeywords.m_aReplaceKeys.size() ){
-		if( cDlgGrepRep.m_nReplaceKeySequence < GetDllShareData().m_Common.m_sSearch.m_nReplaceKeySequence ){
-			cDlgGrepRep.m_strText2 = CRecentReplace().GetItemText(0);
-		}
+
+	if (CRecentSearch replaceKeys{};
+		!replaceKeys.empty() &&
+		cDlgGrepRep.m_nReplaceKeySequence < GetDllShareData().m_Common.m_sSearch.m_nReplaceKeySequence)
+	{
+		cDlgGrepRep.m_strText2 = replaceKeys.GetItemText(0);
 	}
 
 	int nRet = cDlgGrepRep.DoModal( G_AppInstance(), m_pCommanderView->GetHwnd(), GetDocument()->m_cDocFile.GetFilePath(), (LPARAM)m_pCommanderView );
