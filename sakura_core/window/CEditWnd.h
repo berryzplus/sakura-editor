@@ -64,13 +64,12 @@ static const int MENUBAR_MESSAGE_MAX_LEN = 30;
 class CPlug;
 class CEditDoc;
 
-//メインウィンドウ内コントロールID
+//編集ウィンドウのタイマーID（app_constant.hに移動したほうがよいかも。）
 #define IDT_EDIT		455  // 20060128 aroka
 #define IDT_TOOLBAR		456
 #define IDT_CAPTION		457
 #define IDT_FIRST_IDLE	458
 #define IDT_SYSMENU		1357
-#define ID_TOOLBAR		100
 
 struct STabGroupInfo {
 	HWND			hwndTop = nullptr;
@@ -304,9 +303,6 @@ protected:
 	};
 
 protected:
-	//ドロップダウンメニュー
-	int	CreateFileDropDownMenu(HWND hwnd);	//開く(ドロップダウン)	//@@@ 2002.06.15 MIK
-
 	//タイマー
 	void	Timer_ONOFF(bool bStart) const; /* 更新の開始／停止 20060128 aroka */
 
@@ -335,7 +331,6 @@ public:
 	const CMyPoint& GetDragPosOrg() const{ return m_ptDragPosOrg; }
 
 	//フォーカス管理
-	int GetCurrentFocus() const{ return m_nCurrentFocus; }
 	void SetCurrentFocus(int n){ m_nCurrentFocus = n; }
 
 	const LOGFONT&	GetLogfont(bool bTempSetting = true);

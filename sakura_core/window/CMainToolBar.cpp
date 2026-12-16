@@ -4,96 +4,79 @@
 	Copyright (C) 2008, kobake
 	Copyright (C) 2010, Uchi, Moca
 	Copyright (C) 2012, aroka, Uchi
-	Copyright (C) 2018-2022, Sakura Editor Organization
+	Copyright (C) 2018-2026, Sakura Editor Organization
 
 	SPDX-License-Identifier: Zlib
 */
 #include "StdAfx.h"
 #include "window/CMainToolBar.h"
-#include "window/CEditWnd.h"
-#include "CEditApp.h"
+
+#include "apiwrap/CommonControl.h"
+#include "apiwrap/DarkMode.h"
+#include "apiwrap/StdControl.h"
+#include "config/app_constants.h"
+#include "recent/CMRUFile.h"
+#include "recent/CMRUFolder.h"
+#include "uiparts/CImageListMgr.h"
 #include "util/os.h"
 #include "util/window.h"
-#include "uiparts/CImageListMgr.h"
-#include "apiwrap/CommonControl.h"
-#include "apiwrap/StdControl.h"
+#include "window/CEditWnd.h"
+
 #include "CSelectLang.h"
-#include "apiwrap/DarkMode.h"
+
+using SGetTextResult = apiwrap::SGetTextResult;
+
+/*!
+ * @brief メッセージ取得のフック処理
+ *
+ * WH_GETMESSAGEとしてインストールして使う。
+ *
+ * ツールバーの検索ボックスを表示している間、
+ * GetMessage()で取得されるMSGを横取りしてチェックする。
+ *
+ * ダイアログメッセージとして処理できたメッセージはWM_NULLに書き換えて無効化する。
+ */
+LRESULT CALLBACK CMainToolBar::SearchBox::EatMessage(
+	int nCode,
+	WPARAM wParam,
+	LPARAM lParam
+)
+{
+	auto pThis = getInstance();
+
+	const auto& searchBox = pThis->m_SearchBox;
+
+	if (auto msg = LPMSG(lParam);
+		nCode == HC_ACTION &&
+		wParam == PM_REMOVE &&
+		msg &&
+		WM_KEYFIRST <= msg->message &&
+		msg->message <= WM_KEYLAST)
+	{
+		if (const auto hWndSearchBox = searchBox.GetHwnd();
+			::IsDialogMessageW(hWndSearchBox, msg))
+		{
+			if (WM_KEYDOWN == msg->message)
+			{
+				const auto vk = UINT(msg->wParam);
+				const auto cRepeat = int(LOWORD(msg->lParam));
+				const auto flags = UINT(HIWORD(msg->lParam));
+				searchBox.ProcSearchBox(vk, cRepeat, flags);
+			}
+
+			// 処理済みのメッセージを無効化する
+			msg->message = WM_NULL;
+			msg->wParam = 0;
+			msg->lParam = 0;
+		}
+	}
+
+	return ::CallNextHookEx(nullptr, nCode, wParam, lParam);
+}
 
 CMainToolBar::CMainToolBar(CEditWnd* pOwner)
-: m_pOwner(pOwner)
+	: m_pOwner(pOwner)
 {
-}
-
-void CMainToolBar::Create( CImageListMgr* pcIcons )
-{
-	m_pcIcons = pcIcons;
-}
-
-/*! 検索ボックスでの処理 */
-void CMainToolBar::ProcSearchBox( MSG *msg )
-{
-	if( msg->message == WM_KEYDOWN /* && ::GetParent( msg->hwnd ) == m_hwndSearchBox */ )
-	{
-		if( msg->wParam == VK_RETURN )  //リターンキー
-		{
-			//検索キーワードを取得
-			std::wstring strText;
-			if( 0 < GetSearchKey(strText) )	//キー文字列がある
-			{
-				if( strText.size() < _MAX_PATH ){
-					//検索キーを登録
-					CSearchKeywordManager().AddToSearchKeyArr( strText.c_str() );
-				}
-				m_pOwner->GetActiveView().m_strCurSearchKey = std::move(strText);
-				m_pOwner->GetActiveView().m_bCurSearchUpdate = true;
-				m_pOwner->GetActiveView().ChangeCurRegexp();
-
-				//検索ボックスを更新	// 2010/6/6 Uchi
-				AcceptSharedSearchKey();
-
-				//先にフォーカスを移動しておかないとキャレットが消える
-				SetFocus(GetActiveView().GetHwnd());
-
-				// 検索開始時のカーソル位置登録条件を変更 02/07/28 ai start
-				m_pOwner->GetActiveView().m_ptSrchStartPos_PHY = m_pOwner->GetActiveView().GetCaret().GetCaretLogicPos();
-				// 02/07/28 ai end
-
-				//次を検索
-				m_pOwner->OnCommand( (WORD)0 /*メニュー*/, (WORD)F_SEARCH_NEXT, nullptr );
-			}
-		}
-		else if( msg->wParam == VK_TAB )	//タブキー
-		{
-			//フォーカスを移動
-			//	2004.10.27 MIK IME表示位置のずれ修正
-			::SetFocus( m_pOwner->GetHwnd()  );
-		}
-	}
-}
-
-/*! サブクラス化したツールバーのウィンドウプロシージャ
-	@author ryoji
-	@date 2006.09.06 ryoji
-*/
-LRESULT CALLBACK CMainToolBar::ToolBarWndProc( HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, [[maybe_unused]] DWORD_PTR dwRefData )
-{
-	switch( msg )
-	{
-	// WinXP Visual Style のときにツールバー上でのマウス左右ボタン同時押しで無応答になる
-	//（マウスをキャプチャしたまま放さない） 問題を回避するために右ボタンを無視する
-	case WM_RBUTTONDOWN:
-	case WM_RBUTTONUP:
-		return 0L;				// 右ボタンの UP/DOWN は本来のウィンドウプロシージャに渡さない
-
-	case WM_DESTROY:
-		// サブクラス化解除
-		::RemoveWindowSubclass(hWnd, &ToolBarWndProc, uIdSubclass);
-		return 0L;
-	default:
-		break;
-	}
-	return ::DefSubclassProc( hWnd, msg, wParam, lParam );
 }
 
 /* ツールバー作成
@@ -101,7 +84,7 @@ LRESULT CALLBACK CMainToolBar::ToolBarWndProc( HWND hWnd, UINT msg, WPARAM wPara
 	@date 2005.08.29 aroka ツールバーの折り返し
 	@date 2006.06.17 ryoji ビジュアルスタイルが有効の場合はツールバーを Rebar に入れてサイズ変更時のちらつきを無くす
 */
-void CMainToolBar::CreateToolBar( void )
+void CMainToolBar::CreateToolBar()
 {
 	if( m_hwndToolBar )return;
 
@@ -117,7 +100,7 @@ void CMainToolBar::CreateToolBar( void )
 	// 2006.06.17 ryoji
 	// Rebar ウィンドウの作成
 	if( IsVisualStyle() ){	// ビジュアルスタイル有効
-		m_hwndReBar = ::CreateWindowEx(
+		m_hwndReBar = ::CreateWindowExW(
 			WS_EX_TOOLWINDOW,
 			REBARCLASSNAME, //レバーコントロール
 			nullptr,
@@ -125,8 +108,8 @@ void CMainToolBar::CreateToolBar( void )
 			RBS_BANDBORDERS | CCS_NODIVIDER,
 			0, 0, 0, 0,
 			m_pOwner->GetHwnd(),
-			nullptr,
-			CEditApp::getInstance()->GetAppInstance(),
+			HMENU(size_t(IDW_REBAR)),
+			m_pOwner->GetAppInstance(),
 			nullptr
 		);
 		if (IsDarkModeActive()) {
@@ -151,8 +134,8 @@ void CMainToolBar::CreateToolBar( void )
 	}
 
 	/* ツールバーウィンドウの作成 */
-	m_hwndToolBar = ::CreateWindowEx(
-		0,
+	m_hwndToolBar = ::CreateWindowExW(
+		0L,
 		TOOLBARCLASSNAME,
 		nullptr,
 		WS_CHILD/* | WS_VISIBLE*/ | WS_CLIPCHILDREN | /*WS_BORDER | */	// 2006.06.17 ryoji WS_CLIPCHILDREN 追加	// 2007.03.08 ryoji WS_VISIBLE 除去
@@ -165,8 +148,8 @@ void CMainToolBar::CreateToolBar( void )
 		0, 0,
 		0, 0,
 		m_pOwner->GetHwnd(),
-		(HMENU)ID_TOOLBAR,
-		CEditApp::getInstance()->GetAppInstance(),
+		HMENU(size_t(IDW_TOOLBAR)),
+		m_pOwner->GetAppInstance(),
 		nullptr
 	);
 	if( nullptr == m_hwndToolBar ){
@@ -178,7 +161,7 @@ void CMainToolBar::CreateToolBar( void )
 	}
 	else{
 		// 2006.09.06 ryoji ツールバーをサブクラス化する
-		::SetWindowSubclass(m_hwndToolBar, &ToolBarWndProc, 0, 0);
+		AttachWnd(m_hwndToolBar);
 
 		// pixel数をベタ書きするとHighDPI環境でずれるのでシステム値を取得して使う
 		const int cxBorder = DpiScaleX( 1 );
@@ -240,13 +223,13 @@ void CMainToolBar::CreateToolBar( void )
 				HBITMAP hBMP;
 				{
 					hBMP = ::CreateDIBSection(hdc, &bminfo, DIB_RGB_COLORS, (void**)&pBits, nullptr, 0);
-					m_pcIcons->DrawToolIcon(pBits, tbbItem.iBitmap, true, cxSmIcon, cySmIcon);
+					GetEditWnd().GetIcons().DrawToolIcon(pBits, tbbItem.iBitmap, true, cxSmIcon, cySmIcon);
 					ImageList_Add(m_hImageList, hBMP, nullptr);
 					::DeleteObject(hBMP);
 				}
 				{
 					hBMP = ::CreateDIBSection(hdc, &bminfo, DIB_RGB_COLORS, (void**)&pBits, nullptr, 0);
-					m_pcIcons->DrawToolIcon(pBits, tbbItem.iBitmap, false, cxSmIcon, cySmIcon);
+					GetEditWnd().GetIcons().DrawToolIcon(pBits, tbbItem.iBitmap, false, cxSmIcon, cySmIcon);
 					auto ret = ImageList_Add(m_hDisabledImageList, hBMP, nullptr);
 					tbbItem.iBitmap = ret;
 					::DeleteObject(hBMP);
@@ -276,15 +259,11 @@ void CMainToolBar::CreateToolBar( void )
 					RECT			rc;
 					TBBUTTONINFO	tbi;
 					TBBUTTON		my_tbb;
-					LOGFONT		lf;
 
 					switch( tbb.idCommand )
 					{
 					case F_SEARCH_BOX:
-						if( m_hwndSearchBox )
-						{
-							break;
-						}
+						if (m_SearchBox.GetHwnd()) break;
 						
 						//セパレータ作る
 						memset_raw( &my_tbb, 0, sizeof(my_tbb) );
@@ -310,49 +289,33 @@ void CMainToolBar::CreateToolBar( void )
 						rc.right -= cxBorder;
 
 						//コンボボックスを作る
-						m_hwndSearchBox = CreateWindow( WC_COMBOBOX, L"Combo",
-								WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWN
-								/*| CBS_SORT*/ | CBS_AUTOHSCROLL /*| CBS_DISABLENOSCROLL*/,
-								rc.left, rc.top, rc.right - rc.left, (rc.bottom - rc.top) * 10,
-								m_hwndToolBar, (HMENU)(INT_PTR)tbb.idCommand, CEditApp::getInstance()->GetAppInstance(), nullptr );
-						if( m_hwndSearchBox )
+						if( const auto hWndSearchBox = ::CreateWindowExW(
+							0L,
+							WC_COMBOBOX,
+							L"Combo",
+							WS_CHILD | WS_VISIBLE
+							| WS_TABSTOP
+							| WS_VSCROLL
+							| CBS_DROPDOWN
+							| CBS_AUTOHSCROLL
+							,
+							rc.left,
+							rc.top,
+							rc.right - rc.left,
+							(rc.bottom - rc.top) * 10,
+							m_hwndToolBar,
+							HMENU(INT_PTR(tbb.idCommand)),
+							m_pOwner->GetAppInstance(),
+							nullptr
+						);
+							hWndSearchBox )
 						{
-							m_pOwner->SetCurrentFocus(0);
-
-							lf = m_pOwner->GetLogfont();
-							//memset_raw( &lf, 0, sizeof(lf) );
-							lf.lfHeight			= DpiPointsToPixels(-9); // Jan. 14, 2003 genta ダイアログにあわせてちょっと小さく	// 2009.10.01 ryoji 高DPI対応（ポイント数から算出）
-							lf.lfWidth			= 0;
-							lf.lfEscapement		= 0;
-							lf.lfOrientation	= 0;
-							lf.lfWeight			= FW_NORMAL;
-							lf.lfItalic			= FALSE;
-							lf.lfUnderline		= FALSE;
-							lf.lfStrikeOut		= FALSE;
-							//lf.lfCharSet		= GetDllShareData().m_Common.m_sView.m_lf.lfCharSet;
-							lf.lfOutPrecision	= OUT_TT_ONLY_PRECIS;		// Raster Font を使わないように
-							//lf.lfClipPrecision	= GetDllShareData().m_Common.m_sView.m_lf.lfClipPrecision;
-							//lf.lfQuality		= GetDllShareData().m_Common.m_sView.m_lf.lfQuality;
-							//lf.lfPitchAndFamily	= GetDllShareData().m_Common.m_sView.m_lf.lfPitchAndFamily;
-							//wcsncpy( lf.lfFaceName, GetDllShareData().m_Common.m_sView.m_lf.lfFaceName, int(std::size(lf.lfFaceName)));	// 画面のフォントに設定	2012/11/27 Uchi
-							m_hFontSearchBox = ::CreateFontIndirect( &lf );
-							if( m_hFontSearchBox )
-							{
-								::SendMessage( m_hwndSearchBox, WM_SETFONT, (WPARAM)m_hFontSearchBox, MAKELONG (TRUE, 0) );
-							}
-
-							// //入力長制限
-							// Combo_LimitText( m_hwndSearchBox, (WPARAM)_MAX_PATH - 1 );
-
-							//検索ボックスを更新	// 関数化 2010/6/6 Uchi
-							AcceptSharedSearchKey();
-
-							CDialog::SetComboBoxDeleter(m_hwndSearchBox, &m_cRecentSearch);
+							m_SearchBox.AttachWnd(hWndSearchBox);
 
 							// コンボボックスの垂直位置を調整する
 							CMyRect rcCombo;
-							::GetWindowRect( m_hwndSearchBox, &rcCombo );
-							::SetWindowPos( m_hwndSearchBox, nullptr,
+							::GetWindowRect( hWndSearchBox, &rcCombo );
+							::SetWindowPos( hWndSearchBox, nullptr,
 								rc.left,	//作ったときと同じ値を指定
 								rc.top + (rc.bottom - rc.top - rcCombo.Height()) / 2,
 								0,			//rcCombo.Width()のまま変えない
@@ -412,59 +375,15 @@ void CMainToolBar::CreateToolBar( void )
 	return;
 }
 
-void CMainToolBar::DestroyToolBar( void )
+void CMainToolBar::DestroyToolBar()
 {
 	if( m_hwndToolBar )
 	{
-		if( m_hwndSearchBox )
-		{
-			if( m_hFontSearchBox )
-			{
-				::DeleteObject( m_hFontSearchBox );
-				m_hFontSearchBox = nullptr;
-			}
-
-			::DestroyWindow( m_hwndSearchBox );
-			m_hwndSearchBox = nullptr;
-
-			m_pOwner->SetCurrentFocus(0);
-		}
-
 		::DestroyWindow( m_hwndToolBar );
 		m_hwndToolBar = nullptr;
-
-		//if( m_cTabWnd.m_pOwner->GetHwnd() ) ::UpdateWindow( m_cTabWnd.m_pOwner->GetHwnd() );
-	}
-
-	// 2006.06.17 ryoji Rebar を破棄する
-	if( m_hwndReBar )
-	{
-		::DestroyWindow( m_hwndReBar );
-		m_hwndReBar = nullptr;
-	}
-
-	if (m_hImageList)
-	{
-		ImageList_Destroy(m_hImageList);
-		m_hImageList = nullptr;
-	}
-	if (m_hDisabledImageList)
-	{
-		ImageList_Destroy(m_hDisabledImageList);
-		m_hDisabledImageList = nullptr;
 	}
 
 	return;
-}
-
-//! メッセージ処理。なんか処理したなら true を返す。
-bool CMainToolBar::EatMessage(MSG* msg)
-{
-	if( m_hwndSearchBox && ::IsDialogMessage( m_hwndSearchBox, msg ) ){	//検索コンボボックス
-		ProcSearchBox( msg );
-		return true;
-	}
-	return false;
 }
 
 /*! ツールバー更新用タイマーの処理
@@ -475,10 +394,8 @@ bool CMainToolBar::EatMessage(MSG* msg)
 	@date 2008.10.05 nasukoji ツールバー更新部分を外に出した
 	@date 2012.11.29 aroka OnTimerから分離したときのバグ修正
 */
-void CMainToolBar::OnToolbarTimer( void )
+void CMainToolBar::OnToolbarTimer()
 {
-	// 2012.11.29 aroka ここではカウントアップ不要
-	//m_pOwner->IncrementTimerCount(10);
 	UpdateToolbar();	// 2008.09.23 nasukoji	ツールバーの表示を更新する
 }
 
@@ -489,95 +406,427 @@ void CMainToolBar::OnToolbarTimer( void )
 	
 	@date 2008.10.05 nasukoji
 */
-void CMainToolBar::UpdateToolbar( void )
+void CMainToolBar::UpdateToolbar()
 {
 	// 印刷プレビュー中なら、何もしない。
 	if( m_pOwner->IsInPreviewMode() )return;
 	
 	// ツールバーの状態更新
-	if( m_hwndToolBar )
+	if( !m_hwndToolBar ) return;
+
+	const auto pShareData = GetDllShareDataPtr();
+	if (!pShareData) return;
+
+	const auto& sToolBar = pShareData->m_Common.m_sToolBar;
+
+	for( int i = 0; i < sToolBar.m_nToolBarButtonNum; ++i )
 	{
-		for( int i = 0; i < GetDllShareData().m_Common.m_sToolBar.m_nToolBarButtonNum; ++i )
+		const auto buttonId = sToolBar.m_nToolBarButtonIdxArr[i];
+		auto tbButton = m_pOwner->GetMenuDrawer().getButton( buttonId );
+
+		const auto state = ApiWrap::Toolbar_GetState( m_hwndToolBar, tbButton.idCommand );
+		if (-1 == state) continue;
+
+		WORD stateToSet = WORD(state) & ~(TBSTATE_ENABLED | TBSTATE_CHECKED);
+
+		// 機能が利用可能か調べる
+		if( IsFuncEnable( GetDocument(), pShareData, (EFunctionCode)tbButton.idCommand ) )
 		{
-			TBBUTTON tbb = m_pOwner->GetMenuDrawer().getButton(
-				GetDllShareData().m_Common.m_sToolBar.m_nToolBarButtonIdxArr[i]
-			);
-			int state = ApiWrap::Toolbar_GetState( m_hwndToolBar, tbb.idCommand );
-			if( state != -1 )
-			{
-				WORD stateToSet = state & ~(TBSTATE_ENABLED | TBSTATE_CHECKED);
-				// 機能が利用可能か調べる
-				if( IsFuncEnable( m_pOwner->GetDocument(), &GetDllShareData(), (EFunctionCode)tbb.idCommand ) )
-				{
-					stateToSet |= TBSTATE_ENABLED;
-				}
-				// 機能がチェック状態か調べる
-				if( IsFuncChecked( m_pOwner->GetDocument(), &GetDllShareData(), (EFunctionCode)tbb.idCommand ) )
-				{
-					stateToSet |= TBSTATE_CHECKED;
-				}
-				if( state != stateToSet )
-				{
-					ApiWrap::Toolbar_SetState( m_hwndToolBar, tbb.idCommand, stateToSet );
-				}
-			}
+			stateToSet |= TBSTATE_ENABLED;
+		}
+
+		// 機能がチェック状態か調べる
+		if( IsFuncChecked( GetDocument(), pShareData, (EFunctionCode)tbButton.idCommand ) )
+		{
+			stateToSet |= TBSTATE_CHECKED;
+		}
+
+		if( state != stateToSet )
+		{
+			ApiWrap::Toolbar_SetState( m_hwndToolBar, tbButton.idCommand, stateToSet );
 		}
 	}
 }
 
 //検索ボックスを更新
-void CMainToolBar::AcceptSharedSearchKey()
+void CMainToolBar::AcceptSharedSearchKey() const
 {
-	if( m_hwndSearchBox )
+	const auto pShareData = GetDllShareDataPtr();
+	if (!pShareData) return;
+
+	const auto& sSearch = pShareData->m_Common.m_sSearch;
+
+	const auto hWndSearchBox = m_SearchBox.GetHwnd();
+	if (!hWndSearchBox) return;
+
+	// 2013.05.28 Combo_ResetContentだとちらつくのでDeleteStringでリストだけ削除
+	while (ApiWrap::Combo_GetCount(hWndSearchBox) > 0) {
+		ApiWrap::Combo_DeleteString(hWndSearchBox, 0);
+	}
+	const CRecentSearch searchKeys{};
+	const auto nSize = searchKeys.GetItemCount();
+	for( int i = 0; i < nSize; i++ )
 	{
-		int	i;
-		// 2013.05.28 Combo_ResetContentだとちらつくのでDeleteStringでリストだけ削除
-		while (ApiWrap::Combo_GetCount(m_hwndSearchBox) > 0) {
-			ApiWrap::Combo_DeleteString(m_hwndSearchBox, 0);
-		}
-		const CRecentSearch searchKeys{};
-		const auto nSize = searchKeys.GetItemCount();
-		for( i = 0; i < nSize; i++ )
-		{
-			ApiWrap::Combo_AddString( m_hwndSearchBox, searchKeys.GetItemText(i) );
-		}
-		const wchar_t* pszText;
-		if( (GetDllShareData().m_Common.m_sSearch.m_bInheritKeyOtherView
-			&& m_pOwner->GetActiveView().m_nCurSearchKeySequence < GetDllShareData().m_Common.m_sSearch.m_nSearchKeySequence)
-				|| 0 == m_pOwner->GetActiveView().m_strCurSearchKey.size() ){
-			if( 0 < nSize ){
-				pszText = CRecentSearch().GetItemText(0);
-			}else{
-				pszText = L"";
-			}
-		}else{
-			pszText = m_pOwner->GetActiveView().m_strCurSearchKey.c_str();
-		}
-		std::wstring strText;
-		GetSearchKey(strText);
-		if( 0 < nSize && 0 != strText.compare(pszText) ){
-			::SetWindowText(m_hwndSearchBox, pszText);
-		}
+		ApiWrap::Combo_AddString( hWndSearchBox, searchKeys.GetItemText(i) );
+	}
+
+	const auto& view = GetActiveView();
+
+	LPCWSTR pszText;
+	if (const auto& curSearchKey = view.m_strCurSearchKey;
+		curSearchKey.empty() ||
+		sSearch.m_bInheritKeyOtherView &&
+		view.m_nCurSearchKeySequence < sSearch.m_nSearchKeySequence)
+	{
+		pszText = CRecentSearch().GetItemText(0);
+	}
+	else
+	{
+		pszText = curSearchKey.c_str();
+	}
+
+	if (const auto result = GetSearchKey();
+		0 != result.buffer.compare(pszText))
+	{
+		apiwrap::SetWindowTextW(hWndSearchBox, pszText);
 	}
 }
 
-size_t CMainToolBar::GetSearchKey(std::wstring& strText)
+SGetTextResult CMainToolBar::GetSearchKey() const
 {
-	if( m_hwndSearchBox ){
-		ApiWrap::Wnd_GetText( m_hwndSearchBox, strText );
-	}else{
-		strText.clear();
-	}
-	return strText.length();
+	return m_SearchBox.GetSearchKey();
 }
 
 /*!
-ツールバーの検索ボックスにフォーカスを移動する.
-	@date 2006.06.04 yukihane 新規作成
-*/
-void CMainToolBar::SetFocusSearchBox( void ) const
+ * @brief ツールバーの検索ボックスにフォーカスを移動する.
+ * 
+ * @date 2006.06.04 yukihane 新規作成
+ */
+void CMainToolBar::SetFocusSearchBox() const
 {
-	if( m_hwndSearchBox ){
-		::SetFocus(m_hwndSearchBox);
+	const auto hWndSearchBox = m_SearchBox.GetHwnd();
+	if (!hWndSearchBox) return;
+	::SetFocus(hWndSearchBox);
+}
+
+/*!
+ * @brief ドロップダウンメニュー(開く)
+ *
+ * 旧 CEditWnd::CreateFileDropDownMenu
+ *
+ * @date 2002/06/15 MIK
+ * @date 2009/02/03 ryoji アクセスキー有効化のため hwnd -> GetHwnd() に変更
+ */
+int	CMainToolBar::TrackFileDropDownMenu(
+	UINT uFlags,
+	LONG x,
+	LONG y
+) const
+{
+	auto& cEditWnd = GetEditWnd();
+	auto& m_cMenuDrawer = cEditWnd.GetMenuDrawer();
+
+	m_cMenuDrawer.ResetContents();
+
+	/* 空メニューを作る */
+	const auto hMenuTop = ::CreatePopupMenu();
+
+	/* MRUリストのファイルのリストをメニューにする */
+	const CMRUFile cMRU;
+	const auto hMenu = cMRU.CreateMenu( hMenuTop, &m_cMenuDrawer );
+	if( cMRU.MenuLength() > 0 )
+	{
+		m_cMenuDrawer.MyAppendMenuSep( hMenu, MF_BYPOSITION | MF_SEPARATOR, 0, nullptr, FALSE );
 	}
+
+	/* 最近使ったフォルダーのメニューを作成 */
+	const CMRUFolder cMRUFolder;
+	const auto hMenuPopUp = cMRUFolder.CreateMenu( &m_cMenuDrawer );
+	if ( cMRUFolder.MenuLength() > 0 )
+	{
+		//	アクティブ
+		m_cMenuDrawer.MyAppendMenu( hMenu, MF_BYPOSITION | MF_STRING | MF_POPUP, (UINT_PTR)hMenuPopUp, LS(F_FOLDER_USED_RECENTLY), L"" );
+	}
+	else
+	{
+		//	非アクティブ
+		m_cMenuDrawer.MyAppendMenu( hMenu, MF_BYPOSITION | MF_STRING | MF_POPUP | MF_GRAYED, (UINT_PTR)hMenuPopUp, LS(F_FOLDER_USED_RECENTLY), L"" );
+	}
+
+	m_cMenuDrawer.MyAppendMenuSep( hMenu, MF_BYPOSITION | MF_SEPARATOR, 0, nullptr, FALSE );
+
+	/* 履歴の管理のメニューを作成 */
+	m_cMenuDrawer.MyAppendMenu( hMenu, MF_BYPOSITION | MF_STRING, F_FAVORITE, L"", L"M", FALSE );
+	m_cMenuDrawer.MyAppendMenuSep( hMenu, MF_BYPOSITION | MF_SEPARATOR, 0, nullptr, FALSE );
+
+	m_cMenuDrawer.MyAppendMenu( hMenu, MF_BYPOSITION | MF_STRING, F_FILENEW, L"", L"N", FALSE );
+	m_cMenuDrawer.MyAppendMenu( hMenu, MF_BYPOSITION | MF_STRING, F_FILENEW_NEWWINDOW, L"", L"M", FALSE );
+	m_cMenuDrawer.MyAppendMenu( hMenu, MF_BYPOSITION | MF_STRING, F_FILEOPEN, L"", L"O", FALSE );
+
+	// メニューハンドルをスマートポインターに入れる
+	MenuHolder menuHolder{ hMenuTop };
+
+	const auto nId = cEditWnd.TrackPopupMenu(
+		hMenu,
+		uFlags
+		| TPM_RETURNCMD
+		| TPM_LEFTBUTTON
+		,
+		x,
+		y,
+		cEditWnd.GetHwnd()
+	);
+
+	return nId;
+}
+
+/*!
+ * @brief ツールバーの検索ボックスの検索キーを更新する.
+ * 
+ * @return 更新に成功した場合は true, それ以外は false
+ */
+bool CMainToolBar::UpdateSearchKey() const
+{
+	auto result = GetSearchKey();
+	if (!result) return false;
+
+	if (result.buffer.length() < _MAX_PATH) {
+		//検索キーを登録
+		CSearchKeywordManager().AddToSearchKeyArr(result.c_str());
+	}
+
+	auto& view = GetActiveView();
+
+	view.m_strCurSearchKey = std::move(result.buffer);
+	view.m_bCurSearchUpdate = true;
+	view.ChangeCurRegexp();
+
+	return true;
+}
+
+/*!
+ * @brief サブクラス化したツールバーのメッセージ配送
+ *
+ * @param hWnd [in] 宛先ウインドウのハンドル
+ * @param uMsg [in] メッセージコード
+ * @param wParam [in, opt] 第1パラメーター
+ * @param lParam [in, opt] 第2パラメーター
+ * @returns 処理結果 メッセージコードにより異なる
+ *
+ * @author ryoji
+ * @date 2006.09.06 ryoji
+ */
+LRESULT CMainToolBar::DispatchEvent(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+	switch (uMsg)
+	{
+	case WM_COMMAND:
+		if (const auto notifyCode = UINT(HIWORD(wParam));
+			CBN_SETFOCUS == notifyCode)
+		{
+			GetEditWnd().SetCurrentFocus(F_SEARCH_BOX);
+
+			return 0L;
+		}
+		else if (CBN_KILLFOCUS == notifyCode)
+		{
+			GetEditWnd().SetCurrentFocus(0);
+
+			//フォーカスがはずれたときに検索キーにしてしまう。
+			UpdateSearchKey();
+
+			return 0L;
+		}
+		break;
+
+	// WinXP Visual Style のときにツールバー上でのマウス左右ボタン同時押しで無応答になる
+	//（マウスをキャプチャしたまま放さない） 問題を回避するために右ボタンを無視する
+	case WM_RBUTTONDOWN:
+	case WM_RBUTTONUP:
+		return 0L;				// 右ボタンの UP/DOWN は本来のウィンドウプロシージャに渡さない
+
+	case WM_REFLECT_NOTIFY:
+		if (const auto pNMHDR = LPNMHDR(lParam);
+			TTN_NEEDTEXT == pNMHDR->code)
+		{
+			// ツールチップをクリアする
+			m_ToolTipText.clear();
+			m_ToolTipText.resize(256);
+
+			const auto lptip = LPTOOLTIPTEXT(pNMHDR);
+			GetEditWnd().GetTooltipText(m_ToolTipText.data(), int(m_ToolTipText.length()), lptip->hdr.idFrom);
+			lptip->lpszText = std::data(m_ToolTipText);
+		}
+		else if (const auto pNmToolBar = LPNMTOOLBARW(pNMHDR);
+			TBN_DROPDOWN == pNMHDR->code)
+		{
+			const auto rcButton = pNmToolBar->rcButton;
+
+			POINT pt{};
+			pt.x = rcButton.left;
+			pt.y = rcButton.bottom;
+			::ClientToScreen(hWnd, &pt);
+
+			const auto nId = TrackFileDropDownMenu(
+				TPM_TOPALIGN
+				| TPM_LEFTALIGN
+				,
+				pt.x,
+				pt.y
+			);
+
+			if (nId) {
+				ExecEditorCommand(nId);
+			}
+		}
+		return 0L;
+
+	default:
+		break;
+	}
+
+	// あとはデフォルトに任せる
+	return Base::DispatchEvent(hWnd, uMsg, wParam, lParam);
+}
+
+/*!
+ * @brief WM_DESTROYハンドラ
+ *
+ * WM_DESTROYはDestroyWindow関数によるウインドウ破棄中にポストされます。
+ * このメッセージに戻り値はありません。
+ *
+ * @note このメッセージに戻り値はありません。
+ */
+void CMainToolBar::OnDestroy(HWND hWnd)
+{
+	if (const auto hWndSearchBox = m_SearchBox.GetHwnd())
+	{
+		GetEditWnd().SetCurrentFocus(0);
+
+		::DestroyWindow(hWndSearchBox);
+	}
+
+	if (m_hwndReBar)
+	{
+		::DestroyWindow(m_hwndReBar);
+		m_hwndReBar = nullptr;
+	}
+
+	if (m_hImageList)
+	{
+		ImageList_Destroy(m_hImageList);
+		m_hImageList = nullptr;
+	}
+
+	if (m_hDisabledImageList)
+	{
+		ImageList_Destroy(m_hDisabledImageList);
+		m_hDisabledImageList = nullptr;
+	}
+
+	Base::OnDestroy(hWnd);
+}
+
+bool CMainToolBar::SearchBox::AttachWnd(
+	HWND hWnd
+)
+{
+	if (!Base::AttachWnd(hWnd)) return false;
+
+	m_hWnd = hWnd;
+
+	m_hHook = ::SetWindowsHookExW(
+		WH_GETMESSAGE,
+		&EatMessage,
+		nullptr,
+		::GetCurrentThreadId()
+	);
+
+	if (!m_hHook) return false;
+
+	LOGFONT lf{ GetEditWnd().GetLogfont() };
+
+	lf.lfHeight			= DpiPointsToPixels(-9); // Jan. 14, 2003 genta ダイアログにあわせてちょっと小さく	// 2009.10.01 ryoji 高DPI対応（ポイント数から算出）
+	lf.lfWidth			= 0;
+	lf.lfEscapement		= 0;
+	lf.lfOrientation	= 0;
+	lf.lfWeight			= FW_NORMAL;
+	lf.lfItalic			= FALSE;
+	lf.lfUnderline		= FALSE;
+	lf.lfStrikeOut		= FALSE;
+	lf.lfOutPrecision	= OUT_TT_ONLY_PRECIS;		// Raster Font を使わないように
+
+	m_hFont = ::CreateFontIndirectW(&lf);
+	if (m_hFont)
+	{
+		SetWindowFont(hWnd, m_hFont, TRUE);
+	}
+
+	//検索ボックスを更新
+	m_This.AcceptSharedSearchKey();
+
+	CDialog::SetComboBoxDeleter(hWnd, &m_cRecentSearch);
+
+	return true;
+}
+
+SGetTextResult CMainToolBar::SearchBox::GetSearchKey() const
+{
+	return apiwrap::GetWindowTextW(m_hWnd);
+}
+
+/*! 検索ボックスでの処理 */
+void CMainToolBar::SearchBox::ProcSearchBox(UINT vk, int cRepeat, UINT flags) const
+{
+	UNREFERENCED_PARAMETER(cRepeat);
+	UNREFERENCED_PARAMETER(flags);
+
+	const auto hEditWnd = GetEditWnd().GetHwnd();
+
+	auto& view = GetActiveView();
+
+	if (VK_RETURN == vk)  //リターンキー
+	{
+		//検索キーワードを取得して更新
+		if (!m_This.UpdateSearchKey()) return;
+
+		//検索ボックスを更新	// 2010/6/6 Uchi
+		m_This.AcceptSharedSearchKey();
+
+		//先にフォーカスを移動しておかないとキャレットが消える
+		SetFocus(view.GetHwnd());
+
+		// 検索開始時のカーソル位置登録条件を変更 02/07/28 ai start
+		view.m_ptSrchStartPos_PHY = GetCaret().GetCaretLogicPos();
+		// 02/07/28 ai end
+
+		//次を検索
+		auto& editWnd = GetEditWnd();
+		FORWARD_WM_COMMAND(hEditWnd, F_SEARCH_NEXT, nullptr, 0, editWnd.DispatchEvent);
+	}
+	else if (VK_TAB == vk)	//タブキー
+	{
+		//フォーカスを移動
+		//	2004.10.27 MIK IME表示位置のずれ修正
+		::SetFocus(hEditWnd);
+	}
+}
+
+/*!
+ * @brief WM_DESTROYハンドラ
+ *
+ * WM_DESTROYはDestroyWindow関数によるウインドウ破棄中にポストされます。
+ * このメッセージに戻り値はありません。
+ */
+void CMainToolBar::SearchBox::OnDestroy(HWND hWnd)
+{
+	m_hFont = nullptr;
+
+	if (m_hHook) {
+		::UnhookWindowsHookEx(m_hHook);
+
+		m_hHook = nullptr;
+	}
+
+	Base::OnDestroy(hWnd);
 }

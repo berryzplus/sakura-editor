@@ -633,6 +633,12 @@ constexpr auto IDW_STATUSBAR				= 123;
 //! プログレスバー（ステータスバーの一部として表示される）
 constexpr auto IDW_PROGRESSBAR				= 124;
 
+//! ツールバー
+constexpr auto IDW_TOOLBAR					= 125;
+
+//! 鉄筋コントロール（ツールバー）
+constexpr auto IDW_REBAR					= 126;
+
 // -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- //
 //                         リソース                            //
 // -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- //

@@ -2198,6 +2198,31 @@ TEST_F(EditWndTest, OnNotify101)
 	FORWARD_WM_NOTIFY(hWnd, IDW_STATUSBAR, &mp, pcEditWnd->DispatchEvent);
 }
 
+TEST_F(EditWndTest, OnNotify102)
+{
+	TOOLTIPTEXT tip{};
+	tip.hdr.code = TTN_NEEDTEXT;
+	tip.hdr.idFrom = UINT_PTR(F_FILENEW);
+	const auto hWnd = pcEditWnd->GetHwnd();
+	FORWARD_WM_NOTIFY(hWnd, F_FILENEW, &tip, pcEditWnd->DispatchEvent);
+
+	EXPECT_THAT(tip.lpszText, StrEq(L"新規作成\n        Ctrl+N"));
+}
+
+TEST_F(EditWndTest, OnNotify103)
+{
+	auto pUser32 = (MockUser32*)User32::getInstance();
+	EXPECT_CALL(*pUser32, TrackPopupMenu(_, _, _, _, _, _, _))
+		.Times(1)
+		.WillOnce(Return(int(F_CHGMOD_EOL_CRLF)));
+
+	NMTOOLBAR nmToolBar{};
+	nmToolBar.hdr.code = TBN_DROPDOWN;
+	nmToolBar.hdr.idFrom = UINT_PTR(F_FILEOPEN_DROPDOWN);
+	const auto hWnd = pcEditWnd->GetHwnd();
+	FORWARD_WM_NOTIFY(hWnd, F_FILEOPEN_DROPDOWN, &nmToolBar, pcEditWnd->DispatchEvent);
+}
+
 TEST_F(EditWndTest, OnHelp101)
 {
 	HWND hWndEdit = nullptr;
@@ -5582,6 +5607,38 @@ TEST_F(EditWndTest, COutputAdapter_IsActiveDebugWindow001)
 
 	const auto target = CDummyOutputAdapter(&GetActiveView(), false);
 	EXPECT_TRUE(target.IsActiveDebugWindow());
+}
+
+/*!
+ * @brief ツールバー検索コンボボックスのテスト
+ */
+TEST_F(EditWndTest, CMainToolBar_SearchBox101)
+{
+	using WindowHolder = cxx::ResourceHolder<&::DestroyWindow>;
+
+	const auto hInstance = ::GetModuleHandleW(nullptr);
+	const auto hWnd = ::CreateWindowExW(0, WC_COMBOBOX, L"test", 0, 1, 1, 1, 1, HWND(nullptr), HMENU(nullptr), hInstance, nullptr);
+
+	WindowHolder windowHolder{ hWnd };
+
+	auto& cToolBar = pcEditWnd->m_cToolbar;
+	auto& cSearchBox = cToolBar.GetSearchBox();
+	cSearchBox.AttachWnd(hWnd);
+
+	cToolBar.SetFocusSearchBox();
+
+	FORWARD_WM_KEYDOWN(hWnd, VK_RETURN, 0, 0, ::PostMessageW);
+
+	FORWARD_WM_KEYDOWN(hWnd, VK_TAB, 0, 0, ::PostMessageW);
+
+	BlockingHook(nullptr);
+
+	const auto hWndToolBar = cToolBar.GetToolbarHwnd();
+	FORWARD_WM_RBUTTONDOWN(hWndToolBar, false, 0, 0, 0UL, cToolBar.DispatchEvent);
+	FORWARD_WM_RBUTTONUP(hWndToolBar, 0, 0, 0UL, cToolBar.DispatchEvent);
+
+	FORWARD_WM_COMMAND(hWndToolBar, F_SEARCH_BOX, nullptr, CBN_SETFOCUS, cToolBar.DispatchEvent);
+	FORWARD_WM_COMMAND(hWndToolBar, F_SEARCH_BOX, nullptr, CBN_KILLFOCUS, cToolBar.DispatchEvent);
 }
 
 /*!

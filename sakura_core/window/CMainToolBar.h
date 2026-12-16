@@ -1,7 +1,7 @@
 ﻿/*! @file */
 /*
 	Copyright (C) 2008, kobake
-	Copyright (C) 2018-2022, Sakura Editor Organization
+	Copyright (C) 2018-2026, Sakura Editor Organization
 
 	SPDX-License-Identifier: Zlib
 */
@@ -9,57 +9,118 @@
 #define SAKURA_CMAINTOOLBAR_FEA7E388_DFEC_4E15_94CC_90A7E779797B_H_
 #pragma once
 
+#include "cxx/ResourceHolder.hpp"
 #include "recent/CRecentSearch.h"
+#include "util/design_template.h"
+#include "util/window.h"
+#include "window/CCustomizedWnd.hpp"
 
 class CEditWnd;
-class CImageListMgr;
 
-class CMainToolBar{
+/*!
+ * @brief メインツールバー
+ *
+ * Windows標準のツールバーをカスタマイズして使う。
+ */
+class CMainToolBar final : public CCustomizedWnd, public TSingleInstance<CMainToolBar> {
+private:
+	using FontHolder = cxx::ResourceHolder<&::DeleteObject, HFONT>;
+	using MemDcHolder = cxx::ResourceHolder<&::DeleteDC>;
+	using MenuHolder = cxx::ResourceHolder<&::DestroyMenu>;
+	using SelectionHolder = cxx::ResourceHolder<&::SelectObject>;
+
+	using SGetTextResult = apiwrap::SGetTextResult;
+
+	using Base = CCustomizedWnd;
+	using Me = CMainToolBar;
+
 public:
-	CMainToolBar(CEditWnd* pOwner);
+	//! 検索ボックス（標準コンボボックスをカスタマイズして使う。）
+	struct SearchBox final : public CCustomizedWnd {
+		static LRESULT CALLBACK EatMessage(
+			int nCode,
+			WPARAM wParam,
+			LPARAM lParam
+		);
 
-	void Create( CImageListMgr* pcIcons );
+		using Base = CCustomizedWnd;
+
+		explicit SearchBox(CMainToolBar& This_)
+			: m_This(This_)
+		{
+		}
+
+		bool AttachWnd(
+			HWND hWnd
+		) override;
+
+		HWND	GetHwnd() const noexcept { return m_hWnd; }
+
+		void	OnDestroy(HWND hWnd) override;
+
+		SGetTextResult	GetSearchKey() const;
+
+		void	ProcSearchBox(UINT vk, int cRepeat, UINT flags) const;
+
+		CMainToolBar& m_This;
+
+		HWND m_hWnd = nullptr;
+		HHOOK m_hHook = nullptr;
+		FontHolder m_hFont = nullptr;
+		CRecentSearch m_cRecentSearch{};
+	};
+
+	explicit CMainToolBar(CEditWnd* pOwner);
 
 	//作成・破棄
-	void CreateToolBar( void );		//!< ツールバー作成
-	void DestroyToolBar( void );	//!< ツールバー破棄
-
-	//メッセージ
-	bool EatMessage(MSG* msg);		//!< メッセージ処理。なんか処理したなら true を返す。
-	void ProcSearchBox( MSG* );		//!< 検索コンボボックスのメッセージ処理
+	void	CreateToolBar();	//!< ツールバー作成
+	void	DestroyToolBar();	//!< ツールバー破棄
 
 	//イベント
-	void OnToolbarTimer( void );	//!< タイマーの処理 20060128 aroka
-	void UpdateToolbar( void );		//!< ツールバーの表示を更新する		// 2008.09.23 nasukoji
+	void	OnToolbarTimer();		//!< タイマーの処理 20060128 aroka
+	void	UpdateToolbar();		//!< ツールバーの表示を更新する		// 2008.09.23 nasukoji
 
 	//共有データとの同期
-	void AcceptSharedSearchKey();
+	void	AcceptSharedSearchKey() const;
 
 	//取得
-	HWND GetToolbarHwnd() const{ return m_hwndToolBar; }
-	HWND GetRebarHwnd() const{ return m_hwndReBar; }
-	HWND GetSearchHwnd() const{ return m_hwndSearchBox; }
-	size_t GetSearchKey(std::wstring& buffer); //!< 検索キーを取得。戻り値は検索キーの文字数。
+	HWND	GetRebarHwnd() const noexcept { return m_hwndReBar; }
+	HWND	GetSearchHwnd() const noexcept { return m_SearchBox.GetHwnd(); }
+	HWND	GetToolbarHwnd() const noexcept { return m_hwndToolBar; }
+
+	SGetTextResult	GetSearchKey() const;
 
 	//操作
-	void SetFocusSearchBox( void ) const;		/* ツールバー検索ボックスへフォーカスを移動 */	// 2006.06.04 yukihane
+	void	SetFocusSearchBox() const;
+
+	int TrackFileDropDownMenu(
+		UINT uFlags,
+		LONG x,
+		LONG y
+	) const;
+
+	bool	UpdateSearchKey() const;
+
+	LRESULT DispatchEvent(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) override;
+
+	void	OnDestroy(HWND hWnd) override;
+
+	// テスト用
+	auto& GetSearchBox() noexcept { return m_SearchBox; }
 
 private:
-	static LRESULT CALLBACK ToolBarWndProc( HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, DWORD_PTR dwRefData );
-
 	CEditWnd*	m_pOwner;
 	HWND		m_hwndToolBar = nullptr;
 
 	//子ウィンドウ
 	HWND		m_hwndReBar = nullptr;		//!< Rebar ウィンドウ	//@@@ 2006.06.17 ryoji
-	HWND		m_hwndSearchBox = nullptr;	//!< 検索コンボボックス
 
-	//フォント
-	HFONT		m_hFontSearchBox = nullptr;	//!< 検索コンボボックスのフォント
+	std::wstring	m_ToolTipText{};
 
-	CRecentSearch			m_cRecentSearch;
-	CImageListMgr*			m_pcIcons = nullptr;
+	SearchBox		m_SearchBox{ *this };
+
 	HIMAGELIST				m_hImageList = nullptr;
 	HIMAGELIST				m_hDisabledImageList = nullptr;
 };
+
 #endif /* SAKURA_CMAINTOOLBAR_FEA7E388_DFEC_4E15_94CC_90A7E779797B_H_ */

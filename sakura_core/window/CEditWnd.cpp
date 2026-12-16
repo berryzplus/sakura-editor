@@ -704,7 +704,6 @@ HWND CEditWnd::CreateMainWnd(
 
 	//イメージ、ヘルパなどの作成
 	m_cMenuDrawer.Create(GetAppInstance(), hWnd, &GetIcons());
-	m_cToolbar.Create(&GetIcons());
 
 	// プラグインコマンドを登録する
 	RegisterPluginCommand();
@@ -1152,9 +1151,6 @@ EAppExitCode CEditWnd::MessageLoop() const
 	const auto hWnd = GetHwnd();
 	DarkMode::setDarkWndNotifySafeEx(hWnd, false, true);
 
-	// constメソッド内では非const参照できないので無理矢理ローカル定義する
-	auto& m_cToolbar = GetEditWnd().m_cToolbar;
-
 	// メッセージを受け取るためのMSG構造体
 	MSG	msg{};
 
@@ -1185,8 +1181,6 @@ EAppExitCode CEditWnd::MessageLoop() const
 					::IsDialogMessageW(hWndDlg, &msg);
 			});
 			handled ||
-			// ツールバーの検索ボックス
-			m_cToolbar.EatMessage(&msg) ||
 			// 補完ウィンドウが表示されているときはキーボード入力を先に処理させる（カーソル移動／決定／キャンセルの処理）
 			CHokanMgr::EatMessage(msg) ||
 			//アクセラレータ
@@ -1213,7 +1207,6 @@ LRESULT CEditWnd::DispatchEvent(
 	const auto hWnd = hwnd;
 
 	int					nRet;
-	LPNMHDR				pnmh;
 	int					nPane;
 	EditInfo*			pfi;
 
@@ -1458,42 +1451,18 @@ LRESULT CEditWnd::DispatchEvent(
 		return lRes;
 
 	case WM_NOTIFY:
-		pnmh = (LPNMHDR) lParam;
-		//	From Here Feb. 15, 2004 genta
 		//	ステータスバーのダブルクリックでモード切替ができるようにする
-		if (IDW_STATUSBAR == pnmh->idFrom)
+		if (const auto pNMHDR = LPNMHDR(lParam);
+			IDW_STATUSBAR == pNMHDR->idFrom)
 		{
-			return FORWARD_WM_REFLECT_NOTIFY(m_cStatusBar.GetStatusHwnd(), pnmh->idFrom, pnmh, m_cStatusBar.DispatchEvent);
+			return FORWARD_WM_REFLECT_NOTIFY(m_cStatusBar.GetStatusHwnd(), pNMHDR->idFrom, pNMHDR, m_cStatusBar.DispatchEvent);
 		}
-		//	To Here Feb. 15, 2004 genta
-
-		switch( pnmh->code ){
-		// 2007.09.08 kobake TTN_NEEDTEXTの処理をA版とW版に分けて明示的に処理するようにしました。
-		//                   ※テキストが80文字を超えそうならTOOLTIPTEXT::lpszTextを利用してください。
-		// 2008.11.03 syat   矩形範囲選択開始のツールチップで80文字超えていたのでlpszTextに変更。
-		case TTN_NEEDTEXT:
-			{
-				static WCHAR szText[256];
-				memset(szText, 0, sizeof(szText));
-
-				//ツールチップテキスト取得、設定
-				LPTOOLTIPTEXT lptip = (LPTOOLTIPTEXT)pnmh;
-				GetTooltipText(szText, int(std::size(szText)), lptip->hdr.idFrom);
-				lptip->lpszText = szText;
-			}
-			break;
-
-		case TBN_DROPDOWN:
-			{
-				int	nId;
-				nId = CreateFileDropDownMenu( pnmh->hwndFrom );
-				if( nId != 0 ) OnCommand( (WORD)0 /*メニュー*/, (WORD)nId, nullptr );
-			}
-			return FALSE;
-		default:
-			break;
+		// 残りはツールバーからの通知とみなす
+		else
+		{
+			return FORWARD_WM_REFLECT_NOTIFY(m_cToolbar.GetToolbarHwnd(), pNMHDR->idFrom, pNMHDR, m_cToolbar.DispatchEvent);
 		}
-		return 0L;
+
 	case WM_COMMAND:
 		OnCommand( HIWORD(wParam), LOWORD(wParam), (HWND) lParam );
 		return 0L;
@@ -2166,36 +2135,7 @@ int	CEditWnd::OnClose(HWND hWndActive, bool bGrepNoConfirm )
 */
 void CEditWnd::OnCommand( WORD wNotifyCode, WORD wID , HWND hwndCtl )
 {
-	// 検索ボックスからの WM_COMMAND はすべてコンボボックス通知
-	// ##### 検索ボックス処理はツールバー側の WindowProc に集約するほうがスマートかも
-	if( m_cToolbar.GetSearchHwnd() && hwndCtl == m_cToolbar.GetSearchHwnd() ){
-		switch( wNotifyCode ){
-		case CBN_SETFOCUS:
-			m_nCurrentFocus = F_SEARCH_BOX;
-			break;
-		case CBN_KILLFOCUS:
-		{
-			m_nCurrentFocus = 0;
-			//フォーカスがはずれたときに検索キーにしてしまう。
-			//検索キーワードを取得
-			std::wstring	strText;
-			if( m_cToolbar.GetSearchKey(strText) )	//キー文字列がある
-			{
-				//検索キーを登録
-				if( strText.length() < _MAX_PATH ){
-					CSearchKeywordManager().AddToSearchKeyArr( strText.c_str() );
-				}
-				GetActiveView().m_strCurSearchKey = std::move(strText);
-				GetActiveView().m_bCurSearchUpdate = true;
-				GetActiveView().ChangeCurRegexp();
-			}
-			break;
-		}
-		default:
-			break;
-		}
-		return;	// CBN_SELCHANGE(1) がアクセラレータと誤認されないようにここで抜ける（rev1886 の問題の抜本対策）
-	}
+	UNREFERENCED_PARAMETER(hwndCtl);
 
 	switch( wNotifyCode ){
 	/* メニューからのメッセージ */
@@ -3654,91 +3594,6 @@ LRESULT CEditWnd::OnLButtonDblClk(WPARAM wp, LPARAM lp) //by 鬼(2)
 	}
 
 	return Result;
-}
-
-/*! ドロップダウンメニュー(開く) */	//@@@ 2002.06.15 MIK
-int	CEditWnd::CreateFileDropDownMenu( HWND hwnd )
-{
-	int			nId;
-	HMENU		hMenu;
-	HMENU		hMenuPopUp;
-	POINT		po;
-	RECT		rc;
-	int			nIndex;
-
-	// メニュー表示位置を決める	// 2007.03.25 ryoji
-	// ※ TBN_DROPDOWN 時の NMTOOLBAR::iItem や NMTOOLBAR::rcButton にはドロップダウンメニュー(開く)ボタンが
-	//    複数あるときはどれを押した時も１個目のボタン情報が入るようなのでマウス位置からボタン位置を求める
-	::GetCursorPos( &po );
-	::ScreenToClient( hwnd, &po );
-	nIndex = ApiWrap::Toolbar_Hittest( hwnd, &po );
-	if( nIndex < 0 ){
-		return 0;
-	}
-	ApiWrap::Toolbar_GetItemRect( hwnd, nIndex, &rc );
-	po.x = rc.left;
-	po.y = rc.bottom;
-	::ClientToScreen( hwnd, &po );
-	GetMonitorWorkRect( po, &rc );
-	if( po.x < rc.left )
-		po.x = rc.left;
-	if( po.y < rc.top )
-		po.y = rc.top;
-
-	m_cMenuDrawer.ResetContents();
-
-	/* 空メニューを作る */
-	hMenu = ::CreatePopupMenu();
-
-	/* MRUリストのファイルのリストをメニューにする */
-	const CMRUFile cMRU;
-	hMenu = cMRU.CreateMenu( hMenu, &m_cMenuDrawer );
-	if( cMRU.MenuLength() > 0 )
-	{
-		m_cMenuDrawer.MyAppendMenuSep( hMenu, MF_BYPOSITION | MF_SEPARATOR, 0, nullptr, FALSE );
-	}
-
-	/* 最近使ったフォルダーのメニューを作成 */
-	const CMRUFolder cMRUFolder;
-	hMenuPopUp = cMRUFolder.CreateMenu( &m_cMenuDrawer );
-	if ( cMRUFolder.MenuLength() > 0 )
-	{
-		//	アクティブ
-		m_cMenuDrawer.MyAppendMenu( hMenu, MF_BYPOSITION | MF_STRING | MF_POPUP, (UINT_PTR)hMenuPopUp, LS(F_FOLDER_USED_RECENTLY), L"" );
-	}
-	else
-	{
-		//	非アクティブ
-		m_cMenuDrawer.MyAppendMenu( hMenu, MF_BYPOSITION | MF_STRING | MF_POPUP | MF_GRAYED, (UINT_PTR)hMenuPopUp, LS(F_FOLDER_USED_RECENTLY), L"" );
-	}
-
-	m_cMenuDrawer.MyAppendMenuSep( hMenu, MF_BYPOSITION | MF_SEPARATOR, 0, nullptr, FALSE );
-
-	/* 履歴の管理のメニューを作成 */
-	m_cMenuDrawer.MyAppendMenu( hMenu, MF_BYPOSITION | MF_STRING, F_FAVORITE, L"", L"M", FALSE );
-	m_cMenuDrawer.MyAppendMenuSep( hMenu, MF_BYPOSITION | MF_SEPARATOR, 0, nullptr, FALSE );
-
-	m_cMenuDrawer.MyAppendMenu( hMenu, MF_BYPOSITION | MF_STRING, F_FILENEW, L"", L"N", FALSE );
-	m_cMenuDrawer.MyAppendMenu( hMenu, MF_BYPOSITION | MF_STRING, F_FILENEW_NEWWINDOW, L"", L"M", FALSE );
-	m_cMenuDrawer.MyAppendMenu( hMenu, MF_BYPOSITION | MF_STRING, F_FILEOPEN, L"", L"O", FALSE );
-
-	nId = ::TrackPopupMenu(
-		hMenu,
-		TPM_TOPALIGN
-		| TPM_LEFTALIGN
-		| TPM_RETURNCMD
-		| TPM_LEFTBUTTON
-		,
-		po.x,
-		po.y,
-		0,
-		GetHwnd(),	// 2009.02.03 ryoji アクセスキー有効化のため hwnd -> GetHwnd() に変更
-		nullptr
-	);
-
-	::DestroyMenu( hMenu );
-
-	return nId;
 }
 
 /*!
