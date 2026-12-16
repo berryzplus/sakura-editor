@@ -692,7 +692,6 @@ HWND CEditWnd::CreateMainWnd(
 
 	//イメージ、ヘルパなどの作成
 	m_cMenuDrawer.Create(GetAppInstance(), hWnd, &GetIcons());
-	m_cToolbar.Create(&GetIcons());
 
 	// プラグインコマンドを登録する
 	RegisterPluginCommand();
