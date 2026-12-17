@@ -13,13 +13,14 @@
 	Copyright (C) 2008, nasukoji
 	Copyright (C) 2012, ossan (ossan@ongs.net)
 	Copyright (C) 2013, Uchi
-	Copyright (C) 2018-2022, Sakura Editor Organization
+	Copyright (C) 2018-2026, Sakura Editor Organization
 
 	SPDX-License-Identifier: Zlib
 */
 
 #include "StdAfx.h"
-#include "CPrintPreview.h"
+#include "print/CPrintPreview.h"
+
 #include "uiparts/HandCursor.h"
 #include "doc/layout/CLayout.h"
 #include "window/CEditWnd.h"
@@ -54,11 +55,19 @@ CPrint CPrintPreview::m_cPrint;		//!< 現在のプリンター情報 2003.05.02 
 	印刷プレビューを表示するために必要な情報を初期化、領域確保。
 	コントロールも作成する。
 */
-CPrintPreview::CPrintPreview(CEditWnd* pParentWnd ) :
-	m_pParentWnd( pParentWnd )
+CPrintPreview::CPrintPreview(CEditWnd* pParentWnd)
+	: m_pParentWnd(pParentWnd)
 {
-	/* 印刷用のレイアウト情報の作成 */
-	m_pLayoutMgr_Print = new CLayoutMgr;
+	const auto hWnd = GetEditWnd().GetHwnd();
+
+	// 現在のデフォルトプリンターの情報を取得する
+	if (const auto bRes = GetDefaultPrinterInfo();
+		!bRes)
+	{
+		// L"印刷プレビューを実行する前に、プリンターをインストールしてください。\n"
+		TopInfoMessage( hWnd, LS(STR_ERR_DLGEDITWND14) );
+		return;
+	}
 
 	/* 印刷プレビュー コントロール 作成 */
 	CreatePrintPreviewControls();
@@ -67,15 +76,33 @@ CPrintPreview::CPrintPreview(CEditWnd* pParentWnd ) :
 	HDC hdc = ::GetDC( pParentWnd->GetHwnd() );
 	m_hdcCompatDC = ::CreateCompatibleDC( hdc );
 	::ReleaseDC( pParentWnd->GetHwnd(), hdc );
+
+	// 編集ウィンドウをカスタマイズする
+	AttachWnd(hWnd);
+
+	// 現在の印刷設定
+	auto& printSettings = GetDllShareData().m_PrintSettingArr;
+	const auto& typeConfig = GetDocument()->m_cDocType.GetDocumentAttribute();
+	SetPrintSetting(
+		&printSettings[typeConfig.m_nCurrentPrintSetting]
+	);
+
+	// 印刷設定の反映
+	OnChangePrintSetting();
 }
 
 CPrintPreview::~CPrintPreview()
 {
+	const auto hWnd = GetEditWnd().GetHwnd();
+
+	// 編集ウィンドウをカスタマイズを解除する
+	DetachWnd(hWnd);
+
 	/* 印刷プレビュー コントロール 破棄 */
 	DestroyPrintPreviewControls();
 	
 	/* 印刷用のレイアウト情報の削除 */
-	delete m_pLayoutMgr_Print;
+	m_pLayoutMgr_Print = nullptr;	//解放する
 	
 	/* フォント幅キャッシュを編集モードに戻す */
 	SelectCharWidthCache( CWM_FONT_EDIT, CWM_CACHE_NEUTRAL );
@@ -91,6 +118,67 @@ CPrintPreview::~CPrintPreview()
 	if( m_hdcCompatDC != nullptr ){
 		::DeleteDC( m_hdcCompatDC );
 	}
+}
+
+LRESULT CPrintPreview::DispatchEvent(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+	switch (uMsg) {
+	case WM_SIZE:
+		return OnSize( wParam, lParam );
+
+	case WM_SETFOCUS:
+		SetFocusToPrintPreviewBar();
+		return 0L;
+
+	case WM_PAINT:
+		return OnPaint( hWnd, uMsg, wParam, lParam );
+
+	case WM_SYSCOMMAND:
+		if (wParam == SC_CLOSE) {
+			// 印刷プレビューを閉じる
+			GetEditWnd().PrintPreviewModeONOFF();
+
+			return 0L;
+		}
+		break;
+
+	case WM_HSCROLL:
+		return OnHScroll( wParam, lParam );
+
+	case WM_VSCROLL:
+		return OnVScroll( wParam, lParam );
+
+	case WM_MOUSEMOVE:
+		return OnMouseMove( wParam, lParam );
+
+	case WM_MOUSEWHEEL:
+		return OnMouseWheel( wParam, lParam );
+
+	case MYWM_CHANGESETTING:
+		if (const auto select = e_PM_CHANGESETTING_SELECT(lParam);
+			PM_PRINTSETTING == select)
+		{
+			OnChangeSetting();
+			return 0L;
+		}
+		break;
+
+	case MYWM_SAVEEDITSTATE:
+		// 一時的に設定を戻す
+		SelectCharWidthCache( CWM_FONT_EDIT, CWM_CACHE_NEUTRAL );
+
+		// 編集ウィンドウに処理させる
+		Base::DispatchEvent( hWnd, MYWM_SAVEEDITSTATE, wParam, lParam );
+
+		// 設定を戻す
+		SelectCharWidthCache( CWM_FONT_PRINT, CWM_CACHE_LOCAL );
+		return 0L;
+
+	default:
+		break;
+	}
+
+	return Base::DispatchEvent(hWnd, uMsg, wParam, lParam);
 }
 
 /*!	印刷プレビュー時の、WM_PAINTを処理
@@ -311,8 +399,13 @@ LRESULT CPrintPreview::OnPaint(
 
 LRESULT CPrintPreview::OnSize( WPARAM wParam, LPARAM lParam )
 {
+	const auto hWnd = GetEditWnd().GetHwnd();
+
 	int	cx = LOWORD( lParam );
 	int	cy = HIWORD( lParam );
+
+	// 編集ウィンドウに処理させる
+	FORWARD_WM_SIZE(hWnd, wParam, cx, cy, Base::DispatchEvent);
 
 	/* 印刷プレビュー 操作バー */
 	int nToolBarHeight = 0;
@@ -555,8 +648,16 @@ LRESULT CPrintPreview::OnHScroll( WPARAM wParam, LPARAM lParam )
 	return 0;
 }
 
-LRESULT CPrintPreview::OnMouseMove( [[maybe_unused]] WPARAM wParam, LPARAM lParam )
+LRESULT CPrintPreview::OnMouseMove( WPARAM wParam, LPARAM lParam )
 {
+	const auto hWnd = GetEditWnd().GetHwnd();
+
+	const auto x = GET_X_LPARAM(lParam);
+	const auto y = GET_Y_LPARAM(lParam);
+
+	// 編集ウィンドウに処理させる
+	FORWARD_WM_MOUSEMOVE(hWnd, x, y, wParam, Base::DispatchEvent);
+
 	/* 手カーソル */
 	SetHandCursor();		// Hand Cursorを設定 2013/1/29 Uchi
 	if( !m_pParentWnd->GetDragMode() ){
@@ -701,7 +802,7 @@ void CPrintPreview::OnChangePrintSetting( void )
 	/* 行番号を表示するか */
 	if( m_pPrintSetting->m_bPrintLineNumber ){
 		/* 行番号表示に必要な桁数を計算 */
-		m_nPreview_LineNumberColumns = m_pParentWnd->GetActiveView().GetTextArea().DetectWidthOfLineNumberArea_calculate(m_pLayoutMgr_Print);
+		m_nPreview_LineNumberColumns = m_pParentWnd->GetActiveView().GetTextArea().DetectWidthOfLineNumberArea_calculate(m_pLayoutMgr_Print.get());
 	}
 	/* 現在のページ設定の、用紙サイズと用紙方向を反映させる */
 	m_pPrintSetting->m_mdmDevMode.dmPaperSize = m_pPrintSetting->m_nPrintPaperSize;
@@ -829,7 +930,7 @@ void CPrintPreview::OnChangePrintSetting( void )
 	// 2014.07.23 レイアウト行番号で行番号幅が合わない時は再計算
 	if( m_pPrintSetting->m_bPrintLineNumber ){
 		/* 行番号表示に必要な桁数を計算 */
-		int tempLineNum = m_pParentWnd->GetActiveView().GetTextArea().DetectWidthOfLineNumberArea_calculate(m_pLayoutMgr_Print);
+		int tempLineNum = m_pParentWnd->GetActiveView().GetTextArea().DetectWidthOfLineNumberArea_calculate(m_pLayoutMgr_Print.get());
 		if( m_nPreview_LineNumberColumns != tempLineNum ){
 			OnChangeSetting();
 		}
