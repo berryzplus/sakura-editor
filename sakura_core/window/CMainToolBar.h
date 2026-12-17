@@ -9,6 +9,7 @@
 #define SAKURA_CMAINTOOLBAR_FEA7E388_DFEC_4E15_94CC_90A7E779797B_H_
 #pragma once
 
+#include "cxx/ResourceHolder.hpp"
 #include "recent/CRecentSearch.h"
 #include "window/CCustomizedWnd.hpp"
 
@@ -18,21 +19,53 @@ class CImageListMgr;
 /*!
  * @brief メインツールバー
  */
-class CMainToolBar final : public CCustomizedWnd {
+class CMainToolBar final : public CCustomizedWnd, public TSingleInstance<CMainToolBar> {
 private:
+	using FontHolder = cxx::ResourceHolder<&::DeleteObject, HFONT>;
+	using MemDcHolder = cxx::ResourceHolder<&::DeleteDC>;
+	using SelectionHolder = cxx::ResourceHolder<&::SelectObject>;
+
 	using Base = CCustomizedWnd;
 	using Me = CMainToolBar;
 
 public:
+	struct SearchBox final : public CCustomizedWnd {
+		static LRESULT CALLBACK GetMsgProc(
+			int nCode,
+			WPARAM wParam,
+			LPARAM lParam
+		);
+
+		using Base = CCustomizedWnd;
+
+		explicit SearchBox(CMainToolBar& This_)
+			: m_This(This_)
+		{
+		}
+
+		bool AttachWnd(
+			HWND hWnd
+		) override;
+
+		HWND GetHwnd() const noexcept { return m_hWnd; }
+
+		void	OnDestroy(HWND hWnd) override;
+
+		void	EatMessage(UINT vk, int cRepeat, UINT flags) const;
+
+		CMainToolBar& m_This;
+
+		HWND m_hWnd = nullptr;
+		HHOOK m_hHook = nullptr;
+		FontHolder m_hFont = nullptr;
+		CRecentSearch m_cRecentSearch{};
+	};
+
 	explicit CMainToolBar(CEditWnd* pOwner);
 
 	//作成・破棄
 	void CreateToolBar( void );		//!< ツールバー作成
 	void DestroyToolBar( void );	//!< ツールバー破棄
-
-	//メッセージ
-	bool EatMessage(MSG* msg);		//!< メッセージ処理。なんか処理したなら true を返す。
-	void ProcSearchBox( MSG* );		//!< 検索コンボボックスのメッセージ処理
 
 	//イベント
 	void OnToolbarTimer( void );	//!< タイマーの処理 20060128 aroka
@@ -44,7 +77,9 @@ public:
 	//取得
 	HWND GetToolbarHwnd() const{ return m_hwndToolBar; }
 	HWND GetRebarHwnd() const{ return m_hwndReBar; }
-	HWND GetSearchHwnd() const{ return m_hwndSearchBox; }
+
+	HWND	GetSearchHwnd() const noexcept { return m_SearchBox.GetHwnd(); }
+
 	size_t GetSearchKey(std::wstring& buffer); //!< 検索キーを取得。戻り値は検索キーの文字数。
 
 	//操作
@@ -58,12 +93,9 @@ private:
 
 	//子ウィンドウ
 	HWND		m_hwndReBar = nullptr;		//!< Rebar ウィンドウ	//@@@ 2006.06.17 ryoji
-	HWND		m_hwndSearchBox = nullptr;	//!< 検索コンボボックス
 
-	//フォント
-	HFONT		m_hFontSearchBox = nullptr;	//!< 検索コンボボックスのフォント
+	SearchBox	m_SearchBox{ *this };
 
-	CRecentSearch			m_cRecentSearch;
 	CImageListMgr*			m_pcIcons = nullptr;
 	HIMAGELIST				m_hImageList = nullptr;
 	HIMAGELIST				m_hDisabledImageList = nullptr;
