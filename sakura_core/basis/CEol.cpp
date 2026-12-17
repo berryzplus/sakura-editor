@@ -24,14 +24,25 @@
 //	固定データ
 //-----------------------------------------------
 
+using enum EEolType;
+
 const std::array g_EolDefinitions = {
-	SEolDefinition{ EEolType::none,					IDS_EOLTYPENAME_0, {}                 },
-	SEolDefinition{ EEolType::cr_and_lf,			IDS_EOLTYPENAME_1, WCODE::CRLF        },
-	SEolDefinition{ EEolType::line_feed,			IDS_EOLTYPENAME_2, { &WCODE::LF, 1 }  },
-	SEolDefinition{ EEolType::carriage_return,		IDS_EOLTYPENAME_3, { &WCODE::CR, 1 }  },
-	SEolDefinition{ EEolType::next_line,			IDS_EOLTYPENAME_4, { &WCODE::NEL, 1 } },
-	SEolDefinition{ EEolType::line_separator,		IDS_EOLTYPENAME_5, { &WCODE::PS_, 1 } },
-	SEolDefinition{ EEolType::paragraph_separator,	IDS_EOLTYPENAME_6, { &WCODE::LS_, 1 } },
+	SEolDefinition{ none,					IDS_EOLTYPENAME_0, {}                 },
+	SEolDefinition{ cr_and_lf,				IDS_EOLTYPENAME_1, WCODE::CRLF        },
+	SEolDefinition{ line_feed,				IDS_EOLTYPENAME_2, { &WCODE::LF, 1 }  },
+	SEolDefinition{ carriage_return,		IDS_EOLTYPENAME_3, { &WCODE::CR, 1 }  },
+	SEolDefinition{ next_line,				IDS_EOLTYPENAME_4, { &WCODE::NEL, 1 } },
+	SEolDefinition{ line_separator,			IDS_EOLTYPENAME_5, { &WCODE::PS_, 1 } },
+	SEolDefinition{ paragraph_separator,	IDS_EOLTYPENAME_6, { &WCODE::LS_, 1 } },
+};
+
+const std::unordered_map<EFunctionCode, EEolType> g_FuncCodeToEolType = {
+	{ F_CHGMOD_EOL_CRLF,	cr_and_lf },
+	{ F_CHGMOD_EOL_CR,		carriage_return },
+	{ F_CHGMOD_EOL_LF,		line_feed },
+	{ F_CHGMOD_EOL_NEL,		next_line },
+	{ F_CHGMOD_EOL_PS,		paragraph_separator },
+	{ F_CHGMOD_EOL_LS,		line_separator },
 };
 
 //-----------------------------------------------
@@ -70,6 +81,37 @@ bool SEolDefinition::StartsWith(LPCSTR pData, size_t nLen, ECodeType eCodeType) 
 {
 	const auto eol = GetVal(eCodeType);
 	return nLen && !eol.empty() && std::size(eol) <= nLen && 0 == ::memcmp(pData, std::data(eol), std::size(eol));
+}
+
+/* static */ EEolType CEol::FromFuctionCode(int nFuncCode) noexcept
+{
+	if (const auto eFuncCode = static_cast<EFunctionCode>(nFuncCode);
+		g_FuncCodeToEolType.contains(eFuncCode))
+	{
+		return g_FuncCodeToEolType.at(eFuncCode);
+	}
+
+	return EEolType::none;
+}
+
+/* static */ EEolType CEol::FromIndex(int index) noexcept
+{
+	if (const auto eEolType = static_cast<EEolType>(index);
+		eEolType < EEolType::code_max)
+	{
+		return eEolType;
+	}
+
+	return EEolType::none;
+}
+
+/* static */ int CEol::ToIndex(EEolType eEolType) noexcept
+{
+	if (eEolType < EEolType::code_max)
+	{
+		return static_cast<int>(eEolType);
+	}
+	return 0;
 }
 
 //-----------------------------------------------

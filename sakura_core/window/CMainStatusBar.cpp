@@ -463,19 +463,10 @@ LRESULT	CMainStatusBar::OnNotify(HWND hWnd, int idFrom, NMHDR* pNMHDR)
 			GetEditWnd().GetHwnd()
 		);
 
-		EEolType nEOLCode;
-		switch(nId){
-		case F_CHGMOD_EOL_CRLF:	nEOLCode = EEolType::cr_and_lf; break;
-		case F_CHGMOD_EOL_CR:	nEOLCode = EEolType::carriage_return; break;
-		case F_CHGMOD_EOL_LF:	nEOLCode = EEolType::line_feed; break;
-		case F_CHGMOD_EOL_NEL:	nEOLCode = EEolType::next_line; break;
-		case F_CHGMOD_EOL_PS:	nEOLCode = EEolType::paragraph_separator; break;
-		case F_CHGMOD_EOL_LS:	nEOLCode = EEolType::line_separator; break;
-		default:
-			nEOLCode = EEolType::none;
-		}
-		if( !CEol::IsNone( nEOLCode ) ){
-			GetActiveView().GetCommander().HandleCommand( F_CHGMOD_EOL, true, static_cast<LPARAM>(nEOLCode), 0, 0, 0 );
+		if (const auto nEOLCode = CEol::FromFuctionCode(nId);
+			!CEol::IsNone(nEOLCode))
+		{
+			GetActiveView().GetCommander().HandleCommand( F_CHGMOD_EOL, true, LPARAM(nEOLCode), 0, 0, 0 );
 		}
 	}
 
