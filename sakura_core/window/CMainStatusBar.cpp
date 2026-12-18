@@ -17,7 +17,81 @@
 
 #include "CSelectLang.h"
 
-void ShowCodeBox(HWND hWnd, CEditDoc* pcEditDoc);
+void ShowCodeBox()
+{
+	// 表示対象コードセット種別のリスト
+	const std::array targetCodes{
+		CODE_SJIS,
+		CODE_JIS,
+		CODE_EUC,
+		CODE_LATIN1,
+		CODE_UNICODE,
+		CODE_UTF8,
+		CODE_CESU8,
+	};
+
+	const auto layoutPos = GetCaret().GetCaretLayoutPos();
+
+	// カーソル位置の文字列を取得
+	const CLayout*	pcLayout;
+	CLogicInt		nLineLen;
+
+	const auto pLine = GetLayoutMgr().GetLineStr( layoutPos.y, &nLineLen, &pcLayout );
+	if (!pLine) return;
+
+	// 指定された桁に対応する行のデータ内の位置を調べる
+	const auto& view = GetActiveView();
+	const auto nIdx = view.LineColumnToIndex(pcLayout, layoutPos.x);
+	if (nLineLen <= nIdx ||
+		nLineLen - (pcLayout->GetLayoutEol().GetLen() ? 1 : 0) <= nIdx)
+	{
+		return;
+	}
+
+	// -- -- -- -- キャレット位置の文字情報 -> caretChar -- -- -- -- //
+	std::wstring caretChar{ L"?" };
+	if (const auto nCharChars = (int)CNativeW::GetSizeOfChar( pLine, nLineLen, nIdx );
+		0 < nCharChars &&
+		nCharChars <= nLineLen - nIdx)
+	{
+		caretChar.assign(&pLine[nIdx], nCharChars);
+	}
+
+	// 一時的に表示方法の設定を変更する
+	CommonSetting_Statusbar sStatusbar;
+	sStatusbar.m_bDispUniInSjis		= false;
+	sStatusbar.m_bDispUniInJis		= false;
+	sStatusbar.m_bDispUniInEuc		= false;
+	sStatusbar.m_bDispUtf8Codepoint	= false;
+	sStatusbar.m_bDispSPCodepoint	= true;
+
+	// コードポイント部（サロゲートペアも）
+	auto charAsCodePoint = CMainStatusBar::UnicodeToHex(CODE_UNICODE, caretChar, sStatusbar);
+
+	sStatusbar.m_bDispSPCodepoint = false;
+
+	std::map<ECodeType, std::wstring> charAsCodes{};
+	for (const auto& i : targetCodes) {
+		charAsCodes[i] = CMainStatusBar::UnicodeToHex(i, caretChar, sStatusbar);
+	}
+
+	// L"文字:\t\t%ls (%s)\n\nSJIS:\t\t%s\nJIS:\t\t%s\nEUC:\t\t%s\nLatin1:\t\t%s\nUTF-16:\t\t%s\nUTF-8:\t\t%s\nCESU-8:\t\t%s"
+	const auto msg = strprintf(
+		LS(STR_ERR_DLGEDITWND13),
+		caretChar,
+		charAsCodePoint,
+		charAsCodes[CODE_SJIS],
+		charAsCodes[CODE_JIS],
+		charAsCodes[CODE_EUC],
+		charAsCodes[CODE_LATIN1],
+		charAsCodes[CODE_UNICODE],
+		charAsCodes[CODE_UTF8],
+		charAsCodes[CODE_CESU8]
+	);
+
+	// メッセージボックス表示
+	MessageBoxS(msg);
+}
 
 /*!
  * 文字コードの16進表示
@@ -28,19 +102,31 @@ void ShowCodeBox(HWND hWnd, CEditDoc* pcEditDoc);
  * @param [in] wide 表示する文字
  * @param [in] sStatusBar 共通設定 ステータスバー
  */
-/* static */ std::wstring CMainStatusBar::UnicodeToHex(ECodeType eCodeType, std::wstring_view wide, const CommonSetting_Statusbar& sStatusBar)
+/* static */ std::wstring CMainStatusBar::UnicodeToHex(
+	ECodeType eCodeType,
+	std::wstring_view wide,
+	const CommonSetting_Statusbar& sStatusBar
+)
 {
+	// この例外が出る場合、使い方が誤っているので、呼出元を修正すること。
+	if (wide.empty()) throw std::invalid_argument("wide is required");
+
+	const auto pCode = CCodeFactory::CreateCodeBase(eCodeType);
+
 	// 出力先バッファを確保する
 	std::wstring buffer(32, L'\0');
 
 	// Hex変換
-	if (CCodeFactory::CreateCodeBase(eCodeType)->UnicodeToHex(std::data(wide), int(std::size(wide)), std::data(buffer), &sStatusBar) != RESULT_COMPLETE) {
-		// 変換に失敗したらUNICODEで変換する
-		CCodeFactory::CreateCodeBase(CODE_UTF16BE)->UnicodeToHex(std::data(wide), int(std::size(wide)), std::data(buffer), &sStatusBar);
+	if (const auto ret = pCode->UnicodeToHex(std::data(wide), int(std::size(wide)), std::data(buffer), &sStatusBar);
+		ret != RESULT_COMPLETE)
+	{
+		// うまくコードが取れなかった
+		buffer = L"-";
 	}
-
-	// 出力先バッファのサイズを調整する
-	buffer.resize(::wcsnlen(buffer.c_str(), std::size(buffer)));
+	else {
+		// 出力先バッファのサイズを調整する
+		buffer.resize(::wcsnlen(buffer.c_str(), std::size(buffer)));
+	}
 
 	return buffer;
 }
@@ -312,7 +398,7 @@ LRESULT	CMainStatusBar::OnNotify(HWND hWnd, int idFrom, NMHDR* pNMHDR)
 			GetDocument()->HandleCommand( F_JUMP_DIALOG );
 			break;
 		case 3:	//	文字コード→各種コード
-			ShowCodeBox( GetEditWnd().GetHwnd(), GetDocument() );
+			ShowCodeBox();
 			break;
 		case 4:	//	文字コードセット→文字コードセット指定
 			GetDocument()->HandleCommand( F_CHG_CHARSET );
