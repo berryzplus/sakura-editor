@@ -72,6 +72,10 @@ public:
 		bool bClearStatus
 	);
 
+	void ShowCommandDescription(
+		EFunctionCode eFuncCode
+	);
+
 	LRESULT DispatchEvent(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) override;
 
 	void	OnDestroy(HWND hWnd) override;

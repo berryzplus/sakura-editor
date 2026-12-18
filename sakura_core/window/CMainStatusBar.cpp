@@ -427,6 +427,30 @@ void CMainStatusBar::ShowCaretPosInfo(
 	}
 }
 
+void CMainStatusBar::ShowCommandDescription(
+	EFunctionCode eFuncCode
+)
+{
+	/* メニュー機能のテキストをセット */
+	std::wstring buffer;
+
+	/* 機能に対応するキー名の取得(複数) */
+	const auto assignedKeys = CKeyBind::GetKeyStrList(
+		static_cast<int>(eFuncCode)
+	);
+
+	for (const auto& key : assignedKeys) {
+		buffer += key;
+		buffer += L" , ";
+	}
+
+	if (!buffer.empty()) {
+		buffer.resize(buffer.size() - 3); // 最後の " , " を削除
+	}
+
+	SetStatusText(0, SBT_NOBORDERS, buffer.c_str());
+}
+
 //! プログレスバーの表示/非表示を切り替える
 void CMainStatusBar::ShowProgressBar(bool bShow) const {
 	if (m_hwndStatusBar && m_hwndProgressBar) {

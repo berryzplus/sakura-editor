@@ -108,13 +108,11 @@ INT_PTR CPropKeybind::DispatchEvent(
 //	static HWND hwndLIST_KEYSFUNC;
 	static HWND hwndEDIT_KEYSFUNC;
 //	int			nLength;
-	int			nAssignedKeyNum;
 
 	int			nIndex;
 	int			nIndex2;
 	int			nIndex3;
 	int			i;
-	int			j;
 	EFunctionCode	nFuncCode;
 	static WCHAR pszLabel[256];
 
@@ -298,23 +296,21 @@ INT_PTR CPropKeybind::DispatchEvent(
 				nIndex2 = ApiWrap::Combo_GetCurSel( hwndCombo );
 				nIndex3 = ApiWrap::List_GetCurSel( hwndFuncList );
 				nFuncCode = m_cLookup.Pos2FuncCode( nIndex2, nIndex3 );	// Oct. 2, 2001 genta
-				/* 機能に対応するキー名の取得(複数) */
-				CNativeW**	ppcAssignedKeyList;
-				nAssignedKeyNum = CKeyBind::GetKeyStrList(	/* 機能に対応するキー名の取得(複数) */
-					G_AppInstance(), m_Common.m_sKeyBind.m_nKeyNameArrNum, (KEYDATA*)m_Common.m_sKeyBind.m_pKeyNameArr,
-					&ppcAssignedKeyList, nFuncCode,
-					FALSE	// 2007.02.22 ryoji デフォルト機能は取得しない
-				);	
+
 				/* 割り当てキーリストをクリアして値の設定 */
 				ApiWrap::List_ResetContent( hwndAssignedkeyList );
-				if( 0 < nAssignedKeyNum){
-					for( j = 0; j < nAssignedKeyNum; ++j ){
+
+				/* 機能に対応するキー名の取得(複数) */
+				if (const auto assignedKeys = CKeyBind::GetKeyStrList(	/* 機能に対応するキー名の取得(複数) */
+					nFuncCode,
+					FALSE	// 2007.02.22 ryoji デフォルト機能は取得しない
+				);
+					!assignedKeys.empty())
+				{
+					for (const auto& key : assignedKeys){
 						/* デバッグモニタに出力 */
-						const WCHAR* cpszString = ppcAssignedKeyList[j]->GetStringPtr();
-						ApiWrap::List_AddString( hwndAssignedkeyList, cpszString );
-						delete ppcAssignedKeyList[j];
+						ApiWrap::List_AddString( hwndAssignedkeyList, key.c_str() );
 					}
-					delete [] ppcAssignedKeyList;
 				}
 				return TRUE;
 			default:
@@ -364,7 +360,7 @@ INT_PTR CPropKeybind::DispatchEvent(
 							p += wcslen(STR_ALT_PLUS);
 							i |= _ALT;
 						}
-						for(j = 0; j < m_Common.m_sKeyBind.m_nKeyNameArrNum; j++)
+						for(int j = 0; j < m_Common.m_sKeyBind.m_nKeyNameArrNum; j++)
 						{
 							if( wcscmp(m_Common.m_sKeyBind.m_pKeyNameArr[j].m_szKeyName, p) == 0 )
 							{

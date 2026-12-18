@@ -30,6 +30,7 @@
 #include "dlg/CDlgTagsMake.h"
 #include "dlg/CDlgWinSize.h"
 #include "dlg/CDlgWindowList.h"
+#include "func/CKeyBind.h"
 #include "macro/CKeyMacroMgr.h"
 #include "macro/CMacroFactory.h"
 #include "macro/CWSHManager.h"
@@ -2186,6 +2187,14 @@ TEST_F(EditWndTest, OnMenuSelect001)
 {
 	HWND hWndEdit = nullptr;
 	pcEditWnd->DispatchEvent(hWndEdit, WM_MENUSELECT, MAKEWPARAM(F_COPY, 0), 0L);
+}
+
+TEST_F(EditWndTest, GetKeyStrList101)
+{
+	EXPECT_THAT(
+		CKeyBind::GetKeyStrList(F_COPY),
+		::testing::Contains(L"Ctrl+C")
+	);
 }
 
 TEST_F(EditWndTest, OnNotify101)
@@ -9852,6 +9861,14 @@ TEST_F(EditWndTest, ShowPropCommon014)
 
 		SendDlgCommand(hWndPage, IDC_BUTTON_IMPORT);	// L"インポート(I)..."
 		// 開くファイル名の入力はモックで実現する
+
+		SendDlgCommand(hWndPage, IDC_LIST_KEY, LBN_SELCHANGE);
+
+		SendDlgCommand(hWndPage, IDC_LIST_FUNC, LBN_SELCHANGE);
+
+		SendDlgCommand(hWndPage, IDC_COMBO_FUNCKIND, CBN_SELCHANGE);
+
+		SendDlgCommand(hWndPage, IDC_LIST_ASSIGNEDKEYS, LBN_SELCHANGE);
 
 		// OKボタンを押下して閉じる
 		SendPsmPressButton(hWndDlg, PSBTN_OK);

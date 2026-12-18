@@ -1210,7 +1210,6 @@ LRESULT CEditWnd::DispatchEvent(
 	int					nPane;
 	EditInfo*			pfi;
 
-	UINT				uItem;
 	LRESULT				lRes;
 	CTypeConfig			cTypeNew;
 
@@ -1248,41 +1247,8 @@ LRESULT CEditWnd::DispatchEvent(
 		return ::DefWindowProc( hwnd, uMsg, wParam, lParam );
 
 	case WM_MENUSELECT:
-		if( nullptr == m_cStatusBar.GetStatusHwnd() ){
-			return 1;
-		}
-		uItem = (UINT) LOWORD(wParam);		// menu item or submenu index
-		{
-			/* メニュー機能のテキストをセット */
-			CNativeW	cmemWork;
-
-			/* 機能に対応するキー名の取得(複数) */
-			CNativeW**	ppcAssignedKeyList;
-			int			nAssignedKeyNum;
-			int			j;
-			nAssignedKeyNum = CKeyBind::GetKeyStrList(
-				G_AppInstance(),
-				m_pShareData->m_Common.m_sKeyBind.m_nKeyNameArrNum,
-				(KEYDATA*)m_pShareData->m_Common.m_sKeyBind.m_pKeyNameArr,
-				&ppcAssignedKeyList,
-				uItem
-			);
-			if( 0 < nAssignedKeyNum ){
-				for( j = 0; j < nAssignedKeyNum; ++j ){
-					if( j > 0 ){
-						cmemWork.AppendString(L" , ");
-					}
-					cmemWork.AppendNativeData( *ppcAssignedKeyList[j] );
-					delete ppcAssignedKeyList[j];
-				}
-				delete [] ppcAssignedKeyList;
-			}
-
-			const WCHAR* pszItemStr = cmemWork.GetStringPtr();
-
-			m_cStatusBar.SetStatusText(0, SBT_NOBORDERS, pszItemStr);
-		}
-		return 0;
+		m_cStatusBar.ShowCommandDescription(static_cast<EFunctionCode>(wParam));
+		return 0L;
 
 	case WM_DRAWITEM:
 		if (IDW_STATUSBAR == UINT(wParam))
@@ -4018,28 +3984,19 @@ void CEditWnd::GetTooltipText(WCHAR* pszBuf, size_t nBufCount, UINT_PTR idFrom) 
 	size_t nLen = wcsnlen( pszBuf, nBufCount );
 
 	// 機能に対応するキー名の取得(複数)
-	CNativeW**	ppcAssignedKeyList;
-	int nAssignedKeyNum = CKeyBind::GetKeyStrList(
-		G_AppInstance(),
-		m_pShareData->m_Common.m_sKeyBind.m_nKeyNameArrNum,
-		m_pShareData->m_Common.m_sKeyBind.m_pKeyNameArr,
-		&ppcAssignedKeyList,
+	const auto assignedKeys = CKeyBind::GetKeyStrList(
 		nID
 	);
 
 	// pszBufへ結合
-	if( 0 < nAssignedKeyNum ){
-		for( int j = 0; j < nAssignedKeyNum; ++j ){
-			const WCHAR* pszKey = ppcAssignedKeyList[j]->GetStringPtr();
-			auto nKeyLen = int(wcslen(pszKey));
-			if ( nLen + 9 + nKeyLen < nBufCount ){
-				wcscat_s( pszBuf, nBufCount, L"\n        " );
-				wcscat_s( pszBuf, nBufCount, pszKey );
-				nLen += 9 + nKeyLen;
-			}
-			delete ppcAssignedKeyList[j];
+	for (const auto& key : assignedKeys) {
+		const auto pszKey = key.c_str();
+		const auto nKeyLen = int(key.length());
+		if ( nLen + 9 + nKeyLen < nBufCount ){
+			wcscat_s( pszBuf, nBufCount, L"\n        " );
+			wcscat_s( pszBuf, nBufCount, pszKey );
+			nLen += 9 + nKeyLen;
 		}
-		delete [] ppcAssignedKeyList;
 	}
 }
 
