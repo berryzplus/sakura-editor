@@ -17,7 +17,107 @@
 
 #include "CSelectLang.h"
 
-void ShowCodeBox(HWND hWnd, CEditDoc* pcEditDoc);
+void ShowCodeBox(
+	HWND hWnd
+)
+{
+	// 変換対象コードのリスト
+	const std::array targetCodes{
+		CODE_SJIS,
+		CODE_JIS,
+		CODE_EUC,
+		CODE_LATIN1,
+		CODE_UNICODE,
+		CODE_UTF8,
+		CODE_CESU8,
+	};
+
+	const auto layoutPos = GetCaret().GetCaretLayoutPos();
+
+	// カーソル位置の文字列を取得
+	const CLayout*	pcLayout;
+	CLogicInt		nLineLen;
+
+	const auto pLine = GetLayoutMgr().GetLineStr( layoutPos.y, &nLineLen, &pcLayout );
+
+	// -- -- -- -- キャレット位置の文字情報 -> szCaretChar -- -- -- -- //
+	//
+	if (!pLine) return;
+
+	// 指定された桁に対応する行のデータ内の位置を調べる
+	const auto& view = GetActiveView();
+	const auto nIdx = view.LineColumnToIndex( pcLayout, layoutPos.x );
+	if (nLineLen <= nIdx ||
+		nLineLen - (pcLayout->GetLayoutEol().GetLen()?1:0) <= nIdx)
+	{
+		return;
+	}
+
+	std::wstring caretChar{ L"?" };
+	if (const auto nCharChars = (int)CNativeW::GetSizeOfChar( pLine, nLineLen, nIdx );
+		0 < nCharChars &&
+		nCharChars <= nLineLen - nIdx)
+	{
+		caretChar.assign(&pLine[nIdx], nCharChars);
+	}
+
+	// 一時的に表示方法の設定を変更する
+	CommonSetting_Statusbar sStatusbar;
+	sStatusbar.m_bDispUniInSjis		= false;
+	sStatusbar.m_bDispUniInJis		= false;
+	sStatusbar.m_bDispUniInEuc		= false;
+	sStatusbar.m_bDispUtf8Codepoint	= false;
+	sStatusbar.m_bDispSPCodepoint	= true;
+
+	// コードポイント部（サロゲートペアも）
+	std::wstring charAsCodePoint(32, L'\0');
+	const auto utf16le = CCodeFactory::CreateCodeBase(CODE_UNICODE);
+	if (const auto ret = utf16le->UnicodeToHex(&pLine[nIdx], nLineLen - nIdx, charAsCodePoint.data(), &sStatusbar);
+		ret != RESULT_COMPLETE)
+	{
+		// うまくコードが取れなかった
+		charAsCodePoint = L"-";
+	}
+
+	sStatusbar.m_bDispSPCodepoint = false;
+
+	std::map<ECodeType, std::wstring> charAsCodes{};
+	for (const auto& i : targetCodes) {
+		charAsCodes[i].resize(32, L'\0');
+		const auto pCode = CCodeFactory::CreateCodeBase(i);
+		if (const auto ret = pCode->UnicodeToHex( &pLine[nIdx], nLineLen - nIdx, charAsCodes[i].data(), &sStatusbar);
+			ret != RESULT_COMPLETE)
+		{
+			// うまくコードが取れなかった
+			charAsCodes[i] = L"-";
+		}
+		else {
+			auto& code = charAsCodes[i];
+			code.resize(::wcsnlen(code.c_str(), 32));
+		}
+	}
+
+	// L"文字:\t\t%ls (%s)\n\nSJIS:\t\t%s\nJIS:\t\t%s\nEUC:\t\t%s\nLatin1:\t\t%s\nUTF-16:\t\t%s\nUTF-8:\t\t%s\nCESU-8:\t\t%s"
+	const auto msg = strprintf(
+		LS(STR_ERR_DLGEDITWND13),
+		caretChar,
+		charAsCodePoint,
+		charAsCodes[CODE_SJIS],
+		charAsCodes[CODE_JIS],
+		charAsCodes[CODE_EUC],
+		charAsCodes[CODE_LATIN1],
+		charAsCodes[CODE_UNICODE],
+		charAsCodes[CODE_UTF8],
+		charAsCodes[CODE_CESU8]
+	);
+
+	// メッセージボックス表示
+	MessageBoxS(
+		msg,
+		MB_OK,
+		hWnd
+	);
+}
 
 /*!
  * 文字コードの16進表示
@@ -310,7 +410,7 @@ LRESULT	CMainStatusBar::OnNotify(HWND hWnd, int idFrom, NMHDR* pNMHDR)
 			GetDocument()->HandleCommand( F_JUMP_DIALOG );
 			break;
 		case 3:	//	文字コード→各種コード
-			ShowCodeBox( GetEditWnd().GetHwnd(), GetDocument() );
+			ShowCodeBox( GetEditWnd().GetHwnd() );
 			break;
 		case 4:	//	文字コードセット→文字コードセット指定
 			GetDocument()->HandleCommand( F_CHG_CHARSET );
