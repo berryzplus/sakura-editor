@@ -4159,28 +4159,19 @@ void CEditWnd::GetTooltipText(WCHAR* pszBuf, size_t nBufCount, UINT_PTR idFrom) 
 	size_t nLen = wcsnlen( pszBuf, nBufCount );
 
 	// 機能に対応するキー名の取得(複数)
-	CNativeW**	ppcAssignedKeyList;
-	int nAssignedKeyNum = CKeyBind::GetKeyStrList(
-		G_AppInstance(),
-		m_pShareData->m_Common.m_sKeyBind.m_nKeyNameArrNum,
-		m_pShareData->m_Common.m_sKeyBind.m_pKeyNameArr,
-		&ppcAssignedKeyList,
+	const auto assignedKeys = CKeyBind::GetKeyStrList(
 		nID
 	);
 
 	// pszBufへ結合
-	if( 0 < nAssignedKeyNum ){
-		for( int j = 0; j < nAssignedKeyNum; ++j ){
-			const WCHAR* pszKey = ppcAssignedKeyList[j]->GetStringPtr();
-			auto nKeyLen = int(wcslen(pszKey));
-			if ( nLen + 9 + nKeyLen < nBufCount ){
-				wcscat_s( pszBuf, nBufCount, L"\n        " );
-				wcscat_s( pszBuf, nBufCount, pszKey );
-				nLen += 9 + nKeyLen;
-			}
-			delete ppcAssignedKeyList[j];
+	for (const auto& key : assignedKeys) {
+		const auto pszKey = key.c_str();
+		const auto nKeyLen = int(key.length());
+		if ( nLen + 9 + nKeyLen < nBufCount ){
+			wcscat_s( pszBuf, nBufCount, L"\n        " );
+			wcscat_s( pszBuf, nBufCount, pszKey );
+			nLen += 9 + nKeyLen;
 		}
-		delete [] ppcAssignedKeyList;
 	}
 }
 

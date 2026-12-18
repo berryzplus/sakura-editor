@@ -30,6 +30,7 @@
 #include "dlg/CDlgTagsMake.h"
 #include "dlg/CDlgWinSize.h"
 #include "dlg/CDlgWindowList.h"
+#include "func/CKeyBind.h"
 #include "macro/CKeyMacroMgr.h"
 #include "macro/CMacroFactory.h"
 #include "macro/CWSHManager.h"
@@ -2189,6 +2190,14 @@ TEST_F(EditWndTest, OnMenuSelect001)
 {
 	HWND hWndEdit = nullptr;
 	pcEditWnd->DispatchEvent(hWndEdit, WM_MENUSELECT, MAKEWPARAM(F_COPY, 0), 0L);
+}
+
+TEST_F(EditWndTest, GetKeyStrList101)
+{
+	EXPECT_THAT(
+		CKeyBind::GetKeyStrList(F_COPY),
+		::testing::Contains(L"Ctrl+C")
+	);
 }
 
 TEST_F(EditWndTest, OnNotify101)

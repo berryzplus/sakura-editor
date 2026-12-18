@@ -250,46 +250,51 @@ int CKeyBind::CreateKeyBindList(
 	次に処理するindexを設定する．
 
 	@param[in,out] nKeyNameArrBegin 調査開始INDEX (終了時には次回の開始INDEXに書き換えられる)
-	@param[in] nKeyNameArrBegin 調査終了INDEX + 1
-	@param[in] pKeyNameArr キー配列
+	@param[in] pKeyNameArrEnd 調査終了INDEX + 1
 	@param[in] nShiftState シフト状態
-	@param[out] cMemList キー文字列設定先
+	@param[out] buffer キー文字列設定先
 	@param[in]	nFuncId 検索対象機能ID
 	@param[in]	bGetDefFuncCode 標準機能を取得するかどうか
 */
 bool CKeyBind::GetKeyStrSub(
-		int&		nKeyNameArrBegin,
-		int			nKeyNameArrEnd,
-		KEYDATA*	pKeyNameArr,
-		int			nShiftState,
-		CNativeW&	cMemList,
-		int			nFuncId,
-		BOOL		bGetDefFuncCode /* = TRUE */
+	KEYDATA*&		pKeyNameArrBegin,
+	KEYDATA* const	pKeyNameArrEnd,
+	int				nShiftState,
+	std::wstring&	buffer,
+	int				nFuncId,
+	bool			bGetDefFuncCode /* = TRUE */
 )
 {
-	const WCHAR*	pszSHIFT = L"Shift+";
-	const WCHAR*	pszCTRL  = L"Ctrl+";
-	const WCHAR*	pszALT   = L"Alt+";
+	const auto& szSHIFT = L"Shift+";
+	const auto& szCTRL  = L"Ctrl+";
+	const auto& szALT   = L"Alt+";
 
-	int i;
-	for( i = nKeyNameArrBegin; i < nKeyNameArrEnd; ++i ){
-		if( nFuncId == GetFuncCodeAt( pKeyNameArr[i], nShiftState, bGetDefFuncCode ) ){
-			if( nShiftState & _SHIFT ){
-				cMemList.AppendString( pszSHIFT );
-			}
-			if( nShiftState & _CTRL ){
-				cMemList.AppendString( pszCTRL );
-			}
-			if( nShiftState & _ALT ){
-				cMemList.AppendString( pszALT );
-			}
-			cMemList.AppendString( pKeyNameArr[i].m_szKeyName );
-			nKeyNameArrBegin = i + 1;
-			return true;
+	auto found = std::find_if(
+		pKeyNameArrBegin,
+		pKeyNameArrEnd,
+		[nShiftState, nFuncId, bGetDefFuncCode] (const KEYDATA& keyData) {
+			return nFuncId == GetFuncCodeAt(keyData, nShiftState, bGetDefFuncCode);
 		}
+	);
+	if (found == pKeyNameArrEnd) {
+		pKeyNameArrBegin = pKeyNameArrEnd;
+		return false;
 	}
-	nKeyNameArrBegin = i;
-	return false;
+	if (nShiftState & _SHIFT) {
+		buffer += szSHIFT;
+	}
+	if (nShiftState & _CTRL) {
+		buffer += szCTRL;
+	}
+	if (nShiftState & _ALT) {
+		buffer += szALT;
+	}
+
+	buffer += found->m_szKeyName;
+
+	pKeyNameArrBegin = std::next(found);
+
+	return true;
 }
 
 /** 機能に対応するキー名の取得
@@ -306,27 +311,39 @@ int CKeyBind::GetKeyStr(
 		BOOL		bGetDefFuncCode /* = TRUE */
 )
 {
-	int		i;
-	int		j;
 	cMemList.SetString(L"");
 
+	std::wstring buffer;
+
 	//	先にキー部分を調査する
-	for( j = 0; j < 8; ++j ){
-		for( i = MOUSEFUNCTION_KEYBEGIN; i < nKeyNameArrNum; /* 1を加えてはいけない */ ){
-			if( GetKeyStrSub( i, nKeyNameArrNum, pKeyNameArr, j, cMemList, nFuncId, bGetDefFuncCode )){
+	for (int j = 0; j < 8; ++j) {
+		const auto pKeyNameArrEnd = pKeyNameArr + nKeyNameArrNum;
+		for (auto pKeyNameArrBegin = pKeyNameArr + MOUSEFUNCTION_KEYBEGIN;
+			pKeyNameArrBegin != pKeyNameArrEnd;
+			/* 1を加えてはいけない */)
+		{
+			if (GetKeyStrSub(pKeyNameArrBegin, pKeyNameArrEnd, j, buffer, nFuncId, bGetDefFuncCode)) {
 				return 1;
 			}
 		}
 	}
 
 	//	後にマウス部分を調査する
-	for( j = 0; j < 8; ++j ){
-		for( i = 0; i < MOUSEFUNCTION_KEYBEGIN; /* 1を加えてはいけない */ ){
-			if( GetKeyStrSub( i, nKeyNameArrNum, pKeyNameArr, j, cMemList, nFuncId, bGetDefFuncCode )){
+	for (int j = 0; j < 8; ++j) {
+		const auto pKeyNameArrEnd = pKeyNameArr + MOUSEFUNCTION_KEYBEGIN;
+
+		for (auto pKeyNameArrBegin = pKeyNameArr;
+			pKeyNameArrBegin != pKeyNameArrEnd;
+			/* 1を加えてはいけない */)
+		{
+			if (GetKeyStrSub(pKeyNameArrBegin, pKeyNameArrEnd, j, buffer, nFuncId, bGetDefFuncCode)) {
 				return 1;
 			}
 		}
 	}
+
+	cMemList.SetString( buffer.c_str(), buffer.length() );
+
 	return 0;
 }
 
@@ -334,50 +351,36 @@ int CKeyBind::GetKeyStr(
 	@date 2007.02.22 ryoji デフォルト機能割り当てに関する処理を追加
 	@date 2007.11.04 genta 共通機能のサブルーチン化
 */
-int CKeyBind::GetKeyStrList(
-	[[maybe_unused]] HINSTANCE	hInstance,
-	int			nKeyNameArrNum,
-	KEYDATA*	pKeyNameArr,
-	CNativeW***	pppcMemList,
-	int			nFuncId,
-	BOOL		bGetDefFuncCode /* = TRUE */
+/* static */ std::vector<std::wstring> CKeyBind::GetKeyStrList(
+	int		nFuncId,
+	bool	bGetDefFuncCode /* = TRUE */
 )
 {
-	int		i;
-	int		j;
-	int		nAssignedKeysNum;
+	if (0 == nFuncId) {
+		return {};
+	}
 
-	nAssignedKeysNum = 0;
-	if( 0 == nFuncId ){
-		return 0;
-	}
-	for( j = 0; j < 8; ++j ){
-		for( i = 0; i < nKeyNameArrNum; ++i ){
-			if( nFuncId == GetFuncCodeAt( pKeyNameArr[i], j, bGetDefFuncCode ) ){
-				nAssignedKeysNum++;
-			}
-		}
-	}
-	if( 0 == nAssignedKeysNum ){
-		return 0;
-	}
-	(*pppcMemList) = new CNativeW*[nAssignedKeysNum + 1];
-	for( i = 0; i < nAssignedKeysNum; ++i ){
-		(*pppcMemList)[i] = new CNativeW;
-	}
-	(*pppcMemList)[i] = nullptr;
+	int			nKeyNameArrNum = GetDllShareData().m_Common.m_sKeyBind.m_nKeyNameArrNum;
+	KEYDATA*	pKeyNameArr = GetDllShareData().m_Common.m_sKeyBind.m_pKeyNameArr;
 
-	nAssignedKeysNum = 0;
-	for( j = 0; j < 8; ++j ){
-		for( i = 0; i < nKeyNameArrNum; /* 1を加えてはいけない */ ){
+	const auto pKeyNameArrEnd = pKeyNameArr + nKeyNameArrNum;
+
+	std::vector<std::wstring> assignedKeys;
+
+	for (int j = 0; j < 8; ++j ){
+		for (auto pKeyNameArrBegin = pKeyNameArr;
+			pKeyNameArrBegin != pKeyNameArrEnd;
+			/* 1を加えてはいけない */)
+		{
 			//	2007.11.04 genta 共通機能のサブルーチン化
-			if( GetKeyStrSub( i, nKeyNameArrNum, pKeyNameArr, j,
-					*((*pppcMemList)[nAssignedKeysNum]), nFuncId, bGetDefFuncCode )){
-				nAssignedKeysNum++;
+			if (std::wstring buffer;
+				GetKeyStrSub(pKeyNameArrBegin, pKeyNameArrEnd, j, buffer, nFuncId, bGetDefFuncCode))
+			{
+				assignedKeys.emplace_back(std::move(buffer));
 			}
 		}
 	}
-	return nAssignedKeysNum;
+	return assignedKeys;
 }
 
 /*! アクセスキー付きの文字列の作成
@@ -508,22 +511,30 @@ EFunctionCode CKeyBind::GetDefFuncCode( int nKeyCode, int nState )
 	return nDefFuncCode;
 }
 
-/*! 特定のキー情報から機能コードを取得する
-
-	@param KeyData [in] キー情報
-	@param nState [in] Shift,Ctrl,Altキー状態
-	@param bGetDefFuncCode [in] デフォルト機能を取得するかどうか
-
-	@return 機能番号
-
-	@date 2007.03.07 ryoji インライン関数から通常の関数に変更（BCCの最適化バグ対策）
+/*!
+ * @brief 特定のキー情報から機能コードを取得する
+ *
+ * @param[in] KeyData キー情報
+ * @param[in] nState Shift,Ctrl,Altキー状態
+ * @param[in] bGetDefFuncCode デフォルト機能を取得するかどうか
+ *
+ * @return 機能番号
+ *
+ * @date 2007.03.07 ryoji インライン関数から通常の関数に変更（BCCの最適化バグ対策）
 */
-EFunctionCode CKeyBind::GetFuncCodeAt( KEYDATA& KeyData, int nState, BOOL bGetDefFuncCode )
+/* static */ EFunctionCode CKeyBind::GetFuncCodeAt(
+	const KEYDATA& KeyData,
+	int nState,
+	bool bGetDefFuncCode /* = true */
+)
 {
-	if( 0 != KeyData.m_nFuncCodeArr[nState] )
-		return KeyData.m_nFuncCodeArr[nState];
-	if( bGetDefFuncCode )
-		return GetDefFuncCode( KeyData.m_nKeyCode, nState );
+	if (const auto eFuncCode = KeyData.m_nFuncCodeArr[nState];
+		F_0 != eFuncCode)
+		return eFuncCode;
+
+	if (bGetDefFuncCode)
+		return GetDefFuncCode(KeyData.m_nKeyCode, nState);
+
 	return F_DEFAULT;
 }
 
