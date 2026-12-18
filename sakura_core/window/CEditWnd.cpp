@@ -102,7 +102,7 @@ static const SFuncMenuName	sFuncMenuName[] = {
 	{F_TOGGLE_KEY_SEARCH,	{F_TOGGLE_KEY_SEARCH_ON,		F_TOGGLE_KEY_SEARCH_OFF}},
 };
 
-static void ShowCodeBox( HWND hWnd, CEditDoc* pcEditDoc )
+void ShowCodeBox( HWND hWnd, CEditDoc* pcEditDoc )
 {
 	// カーソル位置の文字列を取得
 	const CLayout*	pcLayout;
@@ -1269,9 +1269,6 @@ LRESULT CEditWnd::DispatchEvent(
 	int					nPane;
 	EditInfo*			pfi;
 
-	UINT				idCtl;	/* コントロールのID */
-	LPDRAWITEMSTRUCT	lpdis;	/* 項目描画情報 */
-	UINT				uItem;
 	LRESULT				lRes;
 	CTypeConfig			cTypeNew;
 
@@ -1309,70 +1306,16 @@ LRESULT CEditWnd::DispatchEvent(
 		return ::DefWindowProc( hwnd, uMsg, wParam, lParam );
 
 	case WM_MENUSELECT:
-		if( nullptr == m_cStatusBar.GetStatusHwnd() ){
-			return 1;
-		}
-		uItem = (UINT) LOWORD(wParam);		// menu item or submenu index
-		{
-			/* メニュー機能のテキストをセット */
-			CNativeW	cmemWork;
-
-			/* 機能に対応するキー名の取得(複数) */
-			CNativeW**	ppcAssignedKeyList;
-			int			nAssignedKeyNum;
-			int			j;
-			nAssignedKeyNum = CKeyBind::GetKeyStrList(
-				G_AppInstance(),
-				m_pShareData->m_Common.m_sKeyBind.m_nKeyNameArrNum,
-				(KEYDATA*)m_pShareData->m_Common.m_sKeyBind.m_pKeyNameArr,
-				&ppcAssignedKeyList,
-				uItem
-			);
-			if( 0 < nAssignedKeyNum ){
-				for( j = 0; j < nAssignedKeyNum; ++j ){
-					if( j > 0 ){
-						cmemWork.AppendString(L" , ");
-					}
-					cmemWork.AppendNativeData( *ppcAssignedKeyList[j] );
-					delete ppcAssignedKeyList[j];
-				}
-				delete [] ppcAssignedKeyList;
-			}
-
-			const WCHAR* pszItemStr = cmemWork.GetStringPtr();
-
-			m_cStatusBar.SetStatusText(0, SBT_NOBORDERS, pszItemStr);
-		}
-		return 0;
+		m_cStatusBar.DispatchEvent(m_cStatusBar.GetStatusHwnd(), WM_REFLECT_MENUSELECT, wParam, lParam);
+		return 0L;
 
 	case WM_DRAWITEM:
-		idCtl = (UINT) wParam;				/* コントロールのID */
-		lpdis = (DRAWITEMSTRUCT*) lParam;	/* 項目描画情報 */
-		if( IDW_STATUSBAR == idCtl ){
-			if( 5 == lpdis->itemID ){ // 2003.08.26 Moca idがずれて作画されなかった
-				int	nColor;
-				if( m_pShareData->m_sFlags.m_bRecordingKeyMacro	/* キーボードマクロの記録中 */
-				 && m_pShareData->m_sFlags.m_hwndRecordingKeyMacro == GetHwnd()	/* キーボードマクロを記録中のウィンドウ */
-				){
-					nColor = COLOR_BTNTEXT;
-				}else{
-					nColor = COLOR_3DSHADOW;
-				}
-				::SetTextColor( lpdis->hDC, ::GetSysColor( nColor ) );
-				::SetBkMode( lpdis->hDC, TRANSPARENT );
-
-				// 2003.08.26 Moca 上下中央位置に作画
-				TEXTMETRIC tm;
-				::GetTextMetrics( lpdis->hDC, &tm );
-				int y = ( lpdis->rcItem.bottom - lpdis->rcItem.top - tm.tmHeight + 1 ) / 2 + lpdis->rcItem.top;
-				::TextOutW(lpdis->hDC, lpdis->rcItem.left, y, PSZ_ARGS(L"REC"));
-				if( COLOR_BTNTEXT == nColor ){
-					::TextOutW(lpdis->hDC, lpdis->rcItem.left + 1, y, PSZ_ARGS(L"REC"));
-				}
-			}
-			return 0;
+		if (IDW_STATUSBAR == UINT(wParam))
+		{
+			FORWARD_WM_REFLECT_DRAWITEM(m_cStatusBar.GetStatusHwnd(), lParam, m_cStatusBar.DispatchEvent);
 		}
-		return FALSE;
+		return 0L;
+
 	case WM_PAINT:
 		return OnPaint( hwnd, uMsg, wParam, lParam );
 
@@ -1536,80 +1479,9 @@ LRESULT CEditWnd::DispatchEvent(
 		pnmh = (LPNMHDR) lParam;
 		//	From Here Feb. 15, 2004 genta
 		//	ステータスバーのダブルクリックでモード切替ができるようにする
-		if( m_cStatusBar.GetStatusHwnd() && pnmh->hwndFrom == m_cStatusBar.GetStatusHwnd() ){
-			if( pnmh->code == NM_DBLCLK ){
-				LPNMMOUSE mp = (LPNMMOUSE) lParam;
-				if( mp->dwItemSpec == 6 ){	//	上書き/挿入
-					GetDocument()->HandleCommand( F_CHGMOD_INS );
-				}
-				else if( mp->dwItemSpec == 5 ){	//	マクロの記録開始・終了
-					GetDocument()->HandleCommand( F_RECKEYMACRO );
-				}
-				else if( mp->dwItemSpec == 1 ){	//	桁位置→行番号ジャンプ
-					GetDocument()->HandleCommand( F_JUMP_DIALOG );
-				}
-				else if( mp->dwItemSpec == 3 ){	//	文字コード→各種コード
-					ShowCodeBox( GetHwnd(), GetDocument() );
-				}
-				else if( mp->dwItemSpec == 4 ){	//	文字コードセット→文字コードセット指定
-					GetDocument()->HandleCommand( F_CHG_CHARSET );
-				}
-			}
-			else if( pnmh->code == NM_RCLICK ){
-				LPNMMOUSE mp = (LPNMMOUSE) lParam;
-				if( mp->dwItemSpec == 2 ){	//	入力改行モード
-					m_cMenuDrawer.ResetContents();
-					HMENU hMenuPopUp = ::CreatePopupMenu();
-					m_cMenuDrawer.MyAppendMenu( hMenuPopUp, MF_BYPOSITION | MF_STRING, F_CHGMOD_EOL_CRLF,
-						LS( F_CHGMOD_EOL_CRLF ), L"C" ); // 入力改行コード指定(CRLF)
-					m_cMenuDrawer.MyAppendMenu( hMenuPopUp, MF_BYPOSITION | MF_STRING, F_CHGMOD_EOL_LF,
-						LS( F_CHGMOD_EOL_LF ), L"L" ); // 入力改行コード指定(LF)
-					m_cMenuDrawer.MyAppendMenu( hMenuPopUp, MF_BYPOSITION | MF_STRING, F_CHGMOD_EOL_CR,
-						LS( F_CHGMOD_EOL_CR ), L"R" ); // 入力改行コード指定(CR)
-					// 拡張EOLが有効の時だけ表示
-					if( GetDllShareData().m_Common.m_sEdit.m_bEnableExtEol ){
-						m_cMenuDrawer.MyAppendMenu( hMenuPopUp, MF_BYPOSITION | MF_STRING, F_CHGMOD_EOL_NEL,
-							LS(STR_EDITWND_MENU_NEL), L"", TRUE, -2 ); // 入力改行コード指定(NEL)
-						m_cMenuDrawer.MyAppendMenu( hMenuPopUp, MF_BYPOSITION | MF_STRING, F_CHGMOD_EOL_LS,
-							LS(STR_EDITWND_MENU_LS), L"", TRUE, -2 ); // 入力改行コード指定(LS)
-						m_cMenuDrawer.MyAppendMenu( hMenuPopUp, MF_BYPOSITION | MF_STRING, F_CHGMOD_EOL_PS,
-							LS(STR_EDITWND_MENU_PS), L"", TRUE, -2 ); // 入力改行コード指定(PS)
-					}
-
-					//	mp->ptはステータスバー内部の座標なので，スクリーン座標への変換が必要
-					POINT	po = mp->pt;
-					::ClientToScreen( m_cStatusBar.GetStatusHwnd(), &po );
-					EFunctionCode nId = (EFunctionCode)::TrackPopupMenu(
-						hMenuPopUp,
-						TPM_CENTERALIGN
-						| TPM_BOTTOMALIGN
-						| TPM_RETURNCMD
-						| TPM_LEFTBUTTON
-						,
-						po.x,
-						po.y,
-						0,
-						GetHwnd(),
-						nullptr
-					);
-					::DestroyMenu( hMenuPopUp );
-					EEolType nEOLCode;
-					switch(nId){
-					case F_CHGMOD_EOL_CRLF:	nEOLCode = EEolType::cr_and_lf; break;
-					case F_CHGMOD_EOL_CR:	nEOLCode = EEolType::carriage_return; break;
-					case F_CHGMOD_EOL_LF:	nEOLCode = EEolType::line_feed; break;
-					case F_CHGMOD_EOL_NEL:	nEOLCode = EEolType::next_line; break;
-					case F_CHGMOD_EOL_PS:	nEOLCode = EEolType::paragraph_separator; break;
-					case F_CHGMOD_EOL_LS:	nEOLCode = EEolType::line_separator; break;
-					default:
-						nEOLCode = EEolType::none;
-					}
-					if( !CEol::IsNone( nEOLCode ) ){
-						GetActiveView().GetCommander().HandleCommand( F_CHGMOD_EOL, true, static_cast<LPARAM>(nEOLCode), 0, 0, 0 );
-					}
-				}
-			}
-			return 0L;
+		if (IDW_STATUSBAR == pnmh->idFrom)
+		{
+			return FORWARD_WM_REFLECT_NOTIFY(m_cStatusBar.GetStatusHwnd(), pnmh->idFrom, pnmh, m_cStatusBar.DispatchEvent);
 		}
 		//	To Here Feb. 15, 2004 genta
 

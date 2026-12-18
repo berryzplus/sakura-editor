@@ -59,6 +59,27 @@
 #include <memory>
 #include <string>
 
+constexpr UINT WM_REFLECT = 0x2000;
+
+constexpr UINT WM_REFLECT_DRAWITEM		= WM_REFLECT + WM_DRAWITEM;
+constexpr UINT WM_REFLECT_NOTIFY		= WM_REFLECT + WM_NOTIFY;
+constexpr UINT WM_REFLECT_MENUSELECT	= WM_REFLECT + WM_MENUSELECT;
+
+#define HANDLE_WM_REFLECT_DRAWITEM HANDLE_WM_DRAWITEM
+
+#define FORWARD_WM_REFLECT_DRAWITEM(hwnd, lpDrawItem, fn) \
+    (void)(fn)((hwnd), WM_REFLECT_DRAWITEM, (WPARAM)(((const DRAWITEMSTRUCT *)lpDrawItem)->CtlID), (LPARAM)(const DRAWITEMSTRUCT *)(lpDrawItem))
+
+#define HANDLE_WM_REFLECT_NOTIFY HANDLE_WM_NOTIFY
+
+#define FORWARD_WM_REFLECT_NOTIFY(hwnd, idFrom, pnmhdr, fn) \
+    (LRESULT)(fn)((hwnd), WM_REFLECT_NOTIFY, (WPARAM)(int)(idFrom), (LPARAM)(NMHDR *)(pnmhdr))
+
+#define HANDLE_WM_REFLECT_MENUSELECT HANDLE_WM_MENUSELECT
+
+#define FORWARD_WM_REFLECT_MENUSELECT(hwnd, hmenu, item, hmenuPopup, flags, fn) \
+    (void)(fn)((hwnd), WM_REFLECT_MENUSELECT, MAKEWPARAM((item), (flags)), (LPARAM)(HMENU)((hmenu) ? (hmenu) : (hmenuPopup)))
+
 static const int MENUBAR_MESSAGE_MAX_LEN = 30;
 
 class CPlug;
