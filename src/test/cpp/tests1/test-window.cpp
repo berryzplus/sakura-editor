@@ -2185,16 +2185,20 @@ TEST_F(EditWndTest, OnVScroll101)
 	pcEditWnd->DispatchEvent(hWndEdit, WM_VSCROLL, MAKEWPARAM(SB_LINEUP, 0), 0L);
 }
 
-TEST_F(EditWndTest, OnMenuSelect101)
+TEST_F(EditWndTest, OnMenuSelect001)
 {
 	HWND hWndEdit = nullptr;
-	pcEditWnd->DispatchEvent(hWndEdit, WM_MENUSELECT, 0L, 0L);
+	pcEditWnd->DispatchEvent(hWndEdit, WM_MENUSELECT, MAKEWPARAM(F_COPY, 0), 0L);
 }
 
-TEST_F(EditWndTest, DISABLED_OnNotify101)	// パラメーター不正の考慮がないので呼べない
+TEST_F(EditWndTest, OnNotify101)
 {
-	HWND hWndEdit = nullptr;
-	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, WM_NOTIFY, 0L, 0L), IsFalse());
+	NMMOUSE mp{};
+	mp.hdr.code = NM_DBLCLK;
+	mp.hdr.idFrom = IDW_STATUSBAR;
+	mp.dwItemSpec = 2;
+	const auto hWnd = pcEditWnd->GetHwnd();
+	FORWARD_WM_NOTIFY(hWnd, IDW_STATUSBAR, &mp, pcEditWnd->DispatchEvent);
 }
 
 TEST_F(EditWndTest, OnHelp101)
@@ -2506,8 +2510,25 @@ TEST_F(EditWndTest, Command_CHGMOD_EOL001)
 	ExecEditorCommand(F_CHGMOD_EOL_CR);
 	EXPECT_THAT(GetDocEditor().GetNewLineCode().GetType(), Eq(EEolType::carriage_return));
 
-	ExecEditorCommand(F_CHGMOD_EOL_LF);
+	auto pUser32 = (MockUser32*)User32::getInstance();
+	EXPECT_CALL(*pUser32, TrackPopupMenu(_, _, _, _, _, _, _))
+		.Times(1)
+		.WillOnce(Return(int(F_CHGMOD_EOL_LF)));
+
+	const auto bEnableExtEol = GetDllShareData().m_Common.m_sEdit.m_bEnableExtEol;
+
+	GetDllShareData().m_Common.m_sEdit.m_bEnableExtEol = true;
+
+	NMMOUSE mp{};
+	mp.hdr.code = NM_RCLICK;
+	mp.hdr.idFrom = IDW_STATUSBAR;
+	mp.dwItemSpec = 2;
+	const auto hWnd = pcEditWnd->GetHwnd();
+	FORWARD_WM_NOTIFY(hWnd, IDW_STATUSBAR, &mp, pcEditWnd->DispatchEvent);
+
 	EXPECT_THAT(GetDocEditor().GetNewLineCode().GetType(), Eq(EEolType::line_feed));
+
+	GetDllShareData().m_Common.m_sEdit.m_bEnableExtEol = bEnableExtEol;
 
 	ExecEditorCommand(F_CHGMOD_EOL_CRLF);
 	EXPECT_THAT(GetDocEditor().GetNewLineCode().GetType(), Eq(EEolType::cr_and_lf));
@@ -2518,14 +2539,20 @@ TEST_F(EditWndTest, Command_CHGMOD_EOL001)
  */
 TEST_F(EditWndTest, Command_CHGMOD_INS001)
 {
-	auto& view = pcEditWnd->GetActiveView();
+	const auto& view = pcEditWnd->GetActiveView();
 
 	ASSERT_THAT(view.IsInsMode(), IsTrue());
 
 	ExecEditorCommand(F_CHGMOD_INS);
 	ASSERT_THAT(view.IsInsMode(), IsFalse());
 
-	ExecEditorCommand(F_CHGMOD_INS);
+	NMMOUSE mp{};
+	mp.hdr.code = NM_DBLCLK;
+	mp.hdr.idFrom = IDW_STATUSBAR;
+	mp.dwItemSpec = 6;
+	const auto hWnd = pcEditWnd->GetHwnd();
+	FORWARD_WM_NOTIFY(hWnd, IDW_STATUSBAR, &mp, pcEditWnd->DispatchEvent);
+
 	ASSERT_THAT(view.IsInsMode(), IsTrue());
 }
 
@@ -4597,7 +4624,13 @@ TEST_F(EditWndTest, Command_PROFILEMGR101)
 TEST_F(EditWndTest, Command_RECKEYMACRO101)
 {
 	ExecEditorCommand(F_RECKEYMACRO);
-	ExecEditorCommand(F_RECKEYMACRO);
+
+	NMMOUSE mp{};
+	mp.hdr.code = NM_DBLCLK;
+	mp.hdr.idFrom = IDW_STATUSBAR;
+	mp.dwItemSpec = 5;
+	const auto hWnd = pcEditWnd->GetHwnd();
+	FORWARD_WM_NOTIFY(hWnd, IDW_STATUSBAR, &mp, pcEditWnd->DispatchEvent);
 }
 
 /*!
@@ -6954,6 +6987,21 @@ TEST_F(EditWndTest, isMultiLineText004)
 }
 
 /*!
+ * @brief ステータスバーのコードボックスのダブルクリックイベント
+ */
+TEST_F(EditWndTest, ShowCodeBox001)
+{
+	ResetText(L"11\r\n22\r\n33\r\n", CLogicPoint(1, 1));
+
+	NMMOUSE mp{};
+	mp.hdr.code = NM_DBLCLK;
+	mp.hdr.idFrom = IDW_STATUSBAR;
+	mp.dwItemSpec = 3;
+	const auto hWnd = pcEditWnd->GetHwnd();
+	FORWARD_WM_NOTIFY(hWnd, IDW_STATUSBAR, &mp, pcEditWnd->DispatchEvent);
+}
+
+/*!
  * バージョン情報ダイアログの表示テスト
  */
 TEST_F(EditWndTest, ShowDlgAbout001)
@@ -7939,7 +7987,13 @@ TEST_F(EditWndTest, ShowDlgJump101)
 	dialog::ModalDialogCloser closer(L"指定行へジャンプ");
 
 	using target = CDlgJump;
-	ExecEditorCommand(F_JUMP_DIALOG);
+
+	NMMOUSE mp{};
+	mp.hdr.code = NM_DBLCLK;
+	mp.hdr.idFrom = IDW_STATUSBAR;
+	mp.dwItemSpec = 1;
+	const auto hWnd = pcEditWnd->GetHwnd();
+	FORWARD_WM_NOTIFY(hWnd, IDW_STATUSBAR, &mp, pcEditWnd->DispatchEvent);
 }
 
 #endif // if defined(_MSC_VER) &&  defined(_DEBUG)
@@ -8553,6 +8607,22 @@ TEST_F(EditWndTest, ShowDlgSetCharSet101)
 	dialog::ModalDialogCloser closer(L"文字コードの指定");
 
 	EXPECT_THAT(ExecMacroCommand(L"ChgCharSet(99, 0)"), IsTrue());
+}
+
+/*!
+ * 文字コードセット設定ダイアログの表示テスト
+ */
+TEST_F(EditWndTest, ShowDlgSetCharSet102)
+{
+	// 表示されたモーダルダイアログをキャンセルボタンで閉じる
+	dialog::ModalDialogCloser closer(L"文字コードの指定");
+
+	NMMOUSE mp{};
+	mp.hdr.code = NM_DBLCLK;
+	mp.hdr.idFrom = IDW_STATUSBAR;
+	mp.dwItemSpec = 4;
+	const auto hWnd = pcEditWnd->GetHwnd();
+	FORWARD_WM_NOTIFY(hWnd, IDW_STATUSBAR, &mp, pcEditWnd->DispatchEvent);
 }
 
 #endif // if defined(_MSC_VER) &&  defined(_DEBUG)
