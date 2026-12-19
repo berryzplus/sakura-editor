@@ -172,5 +172,15 @@
 // プリコンパイルの有無がビルドパフォーマンスに大きく影響するため。
 #include "env/DLLSHAREDATA.h"
 
+#ifdef __MINGW32__
+
+// windowsx.hが壊れているので自分で定義し直す
+#undef FORWARD_WM_MOUSEWHEEL
+
+#define FORWARD_WM_MOUSEWHEEL(hwnd, xPos, yPos, zDelta, fwKeys, fn) \
+    (void)(fn)((hwnd), WM_MOUSEWHEEL, MAKEWPARAM((fwKeys),(zDelta)), MAKELPARAM((xPos),(yPos)))
+
+#endif	// __MINGW32__
+
 //{{AFX_INSERT_LOCATION}}
 // Microsoft Visual C++ は前行の直前に追加の宣言を挿入します。

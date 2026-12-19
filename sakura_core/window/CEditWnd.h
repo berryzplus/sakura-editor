@@ -59,6 +59,27 @@
 #include <memory>
 #include <string>
 
+constexpr UINT WM_REFLECT = 0x2000;
+
+constexpr UINT WM_REFLECT_DRAWITEM		= WM_REFLECT + WM_DRAWITEM;
+constexpr UINT WM_REFLECT_NOTIFY		= WM_REFLECT + WM_NOTIFY;
+constexpr UINT WM_REFLECT_MENUSELECT	= WM_REFLECT + WM_MENUSELECT;
+
+#define HANDLE_WM_REFLECT_DRAWITEM HANDLE_WM_DRAWITEM
+
+#define FORWARD_WM_REFLECT_DRAWITEM(hwnd, lpDrawItem, fn) \
+    (void)(fn)((hwnd), WM_REFLECT_DRAWITEM, (WPARAM)(((const DRAWITEMSTRUCT *)lpDrawItem)->CtlID), (LPARAM)(const DRAWITEMSTRUCT *)(lpDrawItem))
+
+#define HANDLE_WM_REFLECT_NOTIFY HANDLE_WM_NOTIFY
+
+#define FORWARD_WM_REFLECT_NOTIFY(hwnd, idFrom, pnmhdr, fn) \
+    (LRESULT)(fn)((hwnd), WM_REFLECT_NOTIFY, (WPARAM)(int)(idFrom), (LPARAM)(NMHDR *)(pnmhdr))
+
+#define HANDLE_WM_REFLECT_MENUSELECT HANDLE_WM_MENUSELECT
+
+#define FORWARD_WM_REFLECT_MENUSELECT(hwnd, hmenu, item, hmenuPopup, flags, fn) \
+    (void)(fn)((hwnd), WM_REFLECT_MENUSELECT, MAKEWPARAM((item), (flags)), (LPARAM)(HMENU)((hmenu) ? (hmenu) : (hmenuPopup)))
+
 static const int MENUBAR_MESSAGE_MAX_LEN = 30;
 
 class CPlug;
@@ -145,16 +166,13 @@ public:
 	LRESULT	DispatchEvent(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) override;
 
 	//各種イベント
-	LRESULT OnPaint(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam);	/* 描画処理 */
 	LRESULT OnSize(WPARAM wParam, LPARAM lParam);	/* WM_SIZE 処理 */
 	LRESULT OnSize2(WPARAM wParam, LPARAM lParam, bool bUpdateStatus);
 	LRESULT OnLButtonUp(WPARAM wParam, LPARAM lParam);
 	LRESULT OnLButtonDown(WPARAM wParam, LPARAM lParam);
 	LRESULT OnMouseMove(WPARAM wParam, LPARAM lParam);
-	LRESULT OnMouseWheel(WPARAM wParam, LPARAM lParam);
 	BOOL DoMouseWheel( WPARAM wParam, LPARAM lParam );	// マウスホイール処理	// 2007.10.16 ryoji
-	LRESULT OnHScroll(WPARAM wParam, LPARAM lParam);
-	LRESULT OnVScroll(WPARAM wParam, LPARAM lParam);
+
 	int	OnClose(HWND hWndActive, bool bGrepNoConfirm);	/* 終了時の処理 */
 	void	OnDropFiles(HWND hWnd, HDROP hDrop);
 	BOOL OnPrintPageSetting( void );/* 印刷ページ設定 */
@@ -203,7 +221,7 @@ public:
 	// -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- //
 	//                           設定                              //
 	// -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- //
-	void PrintPreviewModeONOFF( void );	/* 印刷プレビューモードのオン/オフ */
+	void PrintPreviewModeONOFF();
 	
 	//アイコン
 	void	SetWindowIcon(HICON hIcon, int flag) const;
@@ -224,7 +242,7 @@ public:
 	void GetTooltipText(WCHAR* pszBuf, size_t nBufCount, UINT_PTR idFrom) const;
 
 	//!印刷プレビュー中かどうか
-	bool IsInPreviewMode()
+	bool IsInPreviewMode() const noexcept
 	{
 		return m_pPrintPreview!=nullptr;
 	}

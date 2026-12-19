@@ -5,22 +5,32 @@
 	SPDX-License-Identifier: Zlib
 */
 #include "StdAfx.h"
-#include "string_ex2.h"
-#include "charset/charcode.h"
-#include "basis/CEol.h"
-#include "mem/CNativeW.h"
+#include "util/string_ex2.h"
 
-wchar_t *wcs_pushW(wchar_t *dst, size_t dst_count, const wchar_t* src, size_t src_count)
+#include "basis/CEol.h"
+#include "charset/charcode.h"
+#include "mem/CNativeW.h"
+#include "util/string_ex.h"
+
+wchar_t* wcs_pushW(
+	wchar_t* dst,
+	size_t dst_size,
+	std::wstring_view src
+)
 {
-	if( src_count >= dst_count ){
-		src_count = dst_count - 1;
-	}
-	wmemcpy( dst, src, src_count );
-	return dst + src_count;
+	auto buffer = std::span{ dst, dst_size };
+	cxx::strcpy_s<WCHAR>(buffer, src);
+	return dst + wcsnlen(dst, dst_size);
 }
-wchar_t *wcs_pushW(wchar_t *dst, size_t dst_count, const wchar_t* src)
+
+wchar_t* wcs_pushW(
+	wchar_t* dst,
+	size_t dst_size,
+	const wchar_t* src,
+	size_t src_length
+)
 {
-	return wcs_pushW(dst,dst_count,src,wcslen(src));
+	return wcs_pushW(dst, dst_size, std::wstring_view{ src, src_length });
 }
 
 /*! 文字のエスケープ
