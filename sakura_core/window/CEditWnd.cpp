@@ -1273,16 +1273,6 @@ LRESULT CEditWnd::DispatchEvent(
 
 		return 0L;
 
-	case WM_ENABLE:
-		// 右ドロップファイルの受け入れ設定／解除	// 2009.01.09 ryoji
-		// Note: DragAcceptFilesを適用した左ドロップについては Enable/Disable で自動的に受け入れ設定／解除が切り替わる
-		if( (BOOL)wParam ){
-			m_DropTargetWnd->RegisterDropTarget();
-		}else{
-			m_DropTargetWnd->RevokeDropTarget();
-		}
-		return 0L;
-
 	case WM_WINDOWPOSCHANGED:
 		// ポップアップウィンドウの表示切替指示をポストする	// 2007.10.22 ryoji
 		// ・WM_SHOWWINDOWはすべての表示切替で呼ばれるわけではないのでWM_WINDOWPOSCHANGEDで処理
