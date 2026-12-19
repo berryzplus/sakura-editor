@@ -40,8 +40,6 @@ public:
 	bool RegisterDropTarget();
 	void RevokeDropTarget() noexcept;
 
-	LRESULT DispatchEvent(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) override;
-
 	void	OnDestroy(HWND hWnd) override;
 
 private:

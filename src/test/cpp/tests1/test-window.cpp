@@ -30,7 +30,6 @@
 #include "dlg/CDlgTagsMake.h"
 #include "dlg/CDlgWinSize.h"
 #include "dlg/CDlgWindowList.h"
-#include "func/CKeyBind.h"
 #include "macro/CKeyMacroMgr.h"
 #include "macro/CMacroFactory.h"
 #include "macro/CWSHManager.h"
@@ -2073,24 +2072,10 @@ TEST_F(EditWndTest, DISABLED_OnSize101)	// パラメーター不正の考慮が�
 	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, WM_SIZE, SIZE_RESTORED, 0L), IsFalse());
 }
 
-TEST_F(EditWndTest, CPrintPreview_OnSize001)
-{
-	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
-	HWND hWndEdit = nullptr;
-	FORWARD_WM_SIZE(hWndEdit, SIZE_RESTORED, 720, 480, printPreview->DispatchEvent);
-}
-
-TEST_F(EditWndTest, OnSetFocus101)	// パラメーター不正の考慮がないので呼べない
+TEST_F(EditWndTest, DISABLED_OnSetFocus101)	// パラメーター不正の考慮がないので呼べない
 {
 	HWND hWndEdit = nullptr;
 	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, WM_SETFOCUS, 0L, 0L), IsFalse());
-}
-
-TEST_F(EditWndTest, CPrintPreview_OnSetFocus001)
-{
-	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
-	HWND hWndEdit = nullptr;
-	printPreview->DispatchEvent(hWndEdit, WM_SETFOCUS, 0L, 0L);
 }
 
 TEST_F(EditWndTest, OnNcCreate001)
@@ -2116,17 +2101,16 @@ TEST_F(EditWndTest, OnNcCreate101)
 	GetDllShareData().m_sNodes.m_nEditArrNum = 0;
 }
 
-TEST_F(EditWndTest, CDropTargetWnd_OnEnable001)
+TEST_F(EditWndTest, OnEnable101)
 {
 	auto pUser32 = (MockUser32*)User32::getInstance();
 	EXPECT_CALL(*pUser32, MessageBoxExW(_, StrEq(LS(STR_ERR_DLGDRPTGT1)), _, _, _))
 		.Times(1)
 		.WillOnce(Return(IDOK));
 
-	const auto target = std::make_unique<CDropTargetWnd>();
 	HWND hWndEdit = nullptr;
-	EXPECT_THAT(target->DispatchEvent(hWndEdit, WM_ENABLE, TRUE, 0L), IsFalse());
-	EXPECT_THAT(target->DispatchEvent(hWndEdit, WM_ENABLE, FALSE, 0L), IsFalse());
+	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, WM_ENABLE, TRUE, 0L), IsFalse());
+	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, WM_ENABLE, FALSE, 0L), IsFalse());
 }
 
 TEST_F(EditWndTest, OnSetText101)
@@ -2189,42 +2173,28 @@ TEST_F(EditWndTest, OnWindowPosChanged102)
 	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, WM_WINDOWPOSCHANGED, 0L, LPARAM(&wp)), IsFalse());
 }
 
-TEST_F(EditWndTest, CPrintPreview_OnHScroll001)
-{
-	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
-	HWND hWndEdit = nullptr;
-	FORWARD_WM_HSCROLL(hWndEdit, nullptr, SB_LINELEFT, 0, printPreview->DispatchEvent);
-}
-
-TEST_F(EditWndTest, CPrintPreview_OnVScroll001)
-{
-	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
-	HWND hWndEdit = nullptr;
-	FORWARD_WM_VSCROLL(hWndEdit, nullptr, SB_LINEUP, 0, printPreview->DispatchEvent);
-}
-
-TEST_F(EditWndTest, OnMenuSelect001)
+TEST_F(EditWndTest, OnHScroll101)
 {
 	HWND hWndEdit = nullptr;
-	pcEditWnd->DispatchEvent(hWndEdit, WM_MENUSELECT, MAKEWPARAM(F_COPY, 0), 0L);
+	pcEditWnd->DispatchEvent(hWndEdit, WM_HSCROLL, MAKEWPARAM(SB_LINELEFT, 0), 0L);
 }
 
-TEST_F(EditWndTest, GetKeyStrList101)
+TEST_F(EditWndTest, OnVScroll101)
 {
-	EXPECT_THAT(
-		CKeyBind::GetKeyStrList(F_COPY),
-		::testing::Contains(L"Ctrl+C")
-	);
+	HWND hWndEdit = nullptr;
+	pcEditWnd->DispatchEvent(hWndEdit, WM_VSCROLL, MAKEWPARAM(SB_LINEUP, 0), 0L);
 }
 
-TEST_F(EditWndTest, OnNotify101)
+TEST_F(EditWndTest, OnMenuSelect101)
 {
-	NMMOUSE mp{};
-	mp.hdr.code = NM_DBLCLK;
-	mp.hdr.idFrom = IDW_STATUSBAR;
-	mp.dwItemSpec = 2;
-	const auto hWnd = pcEditWnd->GetHwnd();
-	FORWARD_WM_NOTIFY(hWnd, IDW_STATUSBAR, &mp, pcEditWnd->DispatchEvent);
+	HWND hWndEdit = nullptr;
+	pcEditWnd->DispatchEvent(hWndEdit, WM_MENUSELECT, 0L, 0L);
+}
+
+TEST_F(EditWndTest, DISABLED_OnNotify101)	// パラメーター不正の考慮がないので呼べない
+{
+	HWND hWndEdit = nullptr;
+	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, WM_NOTIFY, 0L, 0L), IsFalse());
 }
 
 TEST_F(EditWndTest, OnHelp101)
@@ -2279,16 +2249,6 @@ TEST_F(EditWndTest, DISABLED_OnSysCommand101)	// パラメーター不正の考�
 {
 	HWND hWndEdit = nullptr;
 	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, WM_SYSCOMMAND, SC_CLOSE, 0L), IsFalse());
-}
-
-TEST_F(EditWndTest, CPrintPreview_OnSysCommand101)
-{
-	pcEditWnd->PrintPreviewModeONOFF();
-	EXPECT_TRUE(pcEditWnd->IsInPreviewMode());
-	auto printPreview = pcEditWnd->m_pPrintPreview.get();
-	HWND hWndEdit = nullptr;
-	FORWARD_WM_SYSCOMMAND(hWndEdit, SC_CLOSE, 0, 0, printPreview->DispatchEvent);
-	EXPECT_FALSE(pcEditWnd->IsInPreviewMode());
 }
 
 TEST_F(EditWndTest, OnTimer101)
@@ -2391,28 +2351,10 @@ TEST_F(EditWndTest, DISABLED_OnMyWmChangeSetting101)	// 副作用が大きいの
 	pcEditWnd->DispatchEvent(hWndEdit, MYWM_CHANGESETTING, 0L, int(PM_CHANGESETTING_ALL));
 }
 
-TEST_F(EditWndTest, CPrintPreview_OnMyWmChangeSetting001)
-{
-	pcEditWnd->PrintPreviewModeONOFF();
-	EXPECT_TRUE(pcEditWnd->IsInPreviewMode());
-	auto printPreview = pcEditWnd->m_pPrintPreview.get();
-	HWND hWndEdit = nullptr;
-	printPreview->DispatchEvent(hWndEdit, MYWM_CHANGESETTING, 0L, int(PM_PRINTSETTING));
-	pcEditWnd->PrintPreviewModeONOFF();
-	EXPECT_FALSE(pcEditWnd->IsInPreviewMode());
-}
-
 TEST_F(EditWndTest, OnMyWmSaveEditState101)
 {
 	HWND hWndEdit = nullptr;
 	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, MYWM_SAVEEDITSTATE, 0L, 0L), IsFalse());
-}
-
-TEST_F(EditWndTest, CPrintPreview_OnMyWmSaveEditState101)
-{
-	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
-	HWND hWndEdit = nullptr;
-	printPreview->DispatchEvent(hWndEdit, MYWM_SAVEEDITSTATE, 0L, 0L);
 }
 
 TEST_F(EditWndTest, OnMyWmSetActivePane101)
@@ -2463,13 +2405,6 @@ TEST_F(EditWndTest, OnMouseWheel101)
 {
 	HWND hWndEdit = nullptr;
 	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, WM_MOUSEWHEEL, MAKEWPARAM(0, WHEEL_DELTA), MAKELPARAM(10, 20)), IsFalse());
-}
-
-TEST_F(EditWndTest, CPrintPreview_OnMouseWheel001)
-{
-	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
-	HWND hWndEdit = nullptr;
-	FORWARD_WM_MOUSEWHEEL(hWndEdit, 360, 240, WHEEL_DELTA, 0, printPreview->DispatchEvent);	
 }
 
 TEST_F(EditWndTest, OnLButtonUp101)
@@ -2571,25 +2506,8 @@ TEST_F(EditWndTest, Command_CHGMOD_EOL001)
 	ExecEditorCommand(F_CHGMOD_EOL_CR);
 	EXPECT_THAT(GetDocEditor().GetNewLineCode().GetType(), Eq(EEolType::carriage_return));
 
-	auto pUser32 = (MockUser32*)User32::getInstance();
-	EXPECT_CALL(*pUser32, TrackPopupMenu(_, _, _, _, _, _, _))
-		.Times(1)
-		.WillOnce(Return(int(F_CHGMOD_EOL_LF)));
-
-	const auto bEnableExtEol = GetDllShareData().m_Common.m_sEdit.m_bEnableExtEol;
-
-	GetDllShareData().m_Common.m_sEdit.m_bEnableExtEol = true;
-
-	NMMOUSE mp{};
-	mp.hdr.code = NM_RCLICK;
-	mp.hdr.idFrom = IDW_STATUSBAR;
-	mp.dwItemSpec = 2;
-	const auto hWnd = pcEditWnd->GetHwnd();
-	FORWARD_WM_NOTIFY(hWnd, IDW_STATUSBAR, &mp, pcEditWnd->DispatchEvent);
-
+	ExecEditorCommand(F_CHGMOD_EOL_LF);
 	EXPECT_THAT(GetDocEditor().GetNewLineCode().GetType(), Eq(EEolType::line_feed));
-
-	GetDllShareData().m_Common.m_sEdit.m_bEnableExtEol = bEnableExtEol;
 
 	ExecEditorCommand(F_CHGMOD_EOL_CRLF);
 	EXPECT_THAT(GetDocEditor().GetNewLineCode().GetType(), Eq(EEolType::cr_and_lf));
@@ -2600,20 +2518,14 @@ TEST_F(EditWndTest, Command_CHGMOD_EOL001)
  */
 TEST_F(EditWndTest, Command_CHGMOD_INS001)
 {
-	const auto& view = pcEditWnd->GetActiveView();
+	auto& view = pcEditWnd->GetActiveView();
 
 	ASSERT_THAT(view.IsInsMode(), IsTrue());
 
 	ExecEditorCommand(F_CHGMOD_INS);
 	ASSERT_THAT(view.IsInsMode(), IsFalse());
 
-	NMMOUSE mp{};
-	mp.hdr.code = NM_DBLCLK;
-	mp.hdr.idFrom = IDW_STATUSBAR;
-	mp.dwItemSpec = 6;
-	const auto hWnd = pcEditWnd->GetHwnd();
-	FORWARD_WM_NOTIFY(hWnd, IDW_STATUSBAR, &mp, pcEditWnd->DispatchEvent);
-
+	ExecEditorCommand(F_CHGMOD_INS);
 	ASSERT_THAT(view.IsInsMode(), IsTrue());
 }
 
@@ -4685,13 +4597,7 @@ TEST_F(EditWndTest, Command_PROFILEMGR101)
 TEST_F(EditWndTest, Command_RECKEYMACRO101)
 {
 	ExecEditorCommand(F_RECKEYMACRO);
-
-	NMMOUSE mp{};
-	mp.hdr.code = NM_DBLCLK;
-	mp.hdr.idFrom = IDW_STATUSBAR;
-	mp.dwItemSpec = 5;
-	const auto hWnd = pcEditWnd->GetHwnd();
-	FORWARD_WM_NOTIFY(hWnd, IDW_STATUSBAR, &mp, pcEditWnd->DispatchEvent);
+	ExecEditorCommand(F_RECKEYMACRO);
 }
 
 /*!
@@ -7048,21 +6954,6 @@ TEST_F(EditWndTest, isMultiLineText004)
 }
 
 /*!
- * @brief ステータスバーのコードボックスのダブルクリックイベント
- */
-TEST_F(EditWndTest, ShowCodeBox001)
-{
-	ResetText(L"11\r\n22\r\n33\r\n", CLogicPoint(1, 1));
-
-	NMMOUSE mp{};
-	mp.hdr.code = NM_DBLCLK;
-	mp.hdr.idFrom = IDW_STATUSBAR;
-	mp.dwItemSpec = 3;
-	const auto hWnd = pcEditWnd->GetHwnd();
-	FORWARD_WM_NOTIFY(hWnd, IDW_STATUSBAR, &mp, pcEditWnd->DispatchEvent);
-}
-
-/*!
  * バージョン情報ダイアログの表示テスト
  */
 TEST_F(EditWndTest, ShowDlgAbout001)
@@ -8048,13 +7939,7 @@ TEST_F(EditWndTest, ShowDlgJump101)
 	dialog::ModalDialogCloser closer(L"指定行へジャンプ");
 
 	using target = CDlgJump;
-
-	NMMOUSE mp{};
-	mp.hdr.code = NM_DBLCLK;
-	mp.hdr.idFrom = IDW_STATUSBAR;
-	mp.dwItemSpec = 1;
-	const auto hWnd = pcEditWnd->GetHwnd();
-	FORWARD_WM_NOTIFY(hWnd, IDW_STATUSBAR, &mp, pcEditWnd->DispatchEvent);
+	ExecEditorCommand(F_JUMP_DIALOG);
 }
 
 #endif // if defined(_MSC_VER) &&  defined(_DEBUG)
@@ -8668,22 +8553,6 @@ TEST_F(EditWndTest, ShowDlgSetCharSet101)
 	dialog::ModalDialogCloser closer(L"文字コードの指定");
 
 	EXPECT_THAT(ExecMacroCommand(L"ChgCharSet(99, 0)"), IsTrue());
-}
-
-/*!
- * 文字コードセット設定ダイアログの表示テスト
- */
-TEST_F(EditWndTest, ShowDlgSetCharSet102)
-{
-	// 表示されたモーダルダイアログをキャンセルボタンで閉じる
-	dialog::ModalDialogCloser closer(L"文字コードの指定");
-
-	NMMOUSE mp{};
-	mp.hdr.code = NM_DBLCLK;
-	mp.hdr.idFrom = IDW_STATUSBAR;
-	mp.dwItemSpec = 4;
-	const auto hWnd = pcEditWnd->GetHwnd();
-	FORWARD_WM_NOTIFY(hWnd, IDW_STATUSBAR, &mp, pcEditWnd->DispatchEvent);
 }
 
 #endif // if defined(_MSC_VER) &&  defined(_DEBUG)

@@ -55,6 +55,3 @@ sonar-cfamily-reproducer.tar.xz
 
 # VSCodeの設定ファイルは除外する
 /.vscode
-
-# GitHub Actions上のpipキャッシュは除外する
-/.enricomi-publish-action-pip

@@ -79,23 +79,6 @@ bool CCustomizedWnd::AttachWnd(
 }
 
 /*!
- * @brief サブクラスを解除する
- *
- * @param[in] hWnd ウィンドウのハンドル
- *
- * @returns 処理結果
- * @retval true  サブクラス解除に成功した
- * @retval false サブクラス解除に失敗した
- */
-bool CCustomizedWnd::DetachWnd(
-	HWND hWnd
-)
-{
-	// サブクラスを解除する
-	return ::RemoveWindowSubclass(hWnd, &SubclassProc, m_IdSubclass);
-}
-
-/*!
  * @brief 拡張ウィンドウのメッセージ配送
  *
  * @param[in] hWnd 宛先ウィンドウのハンドル

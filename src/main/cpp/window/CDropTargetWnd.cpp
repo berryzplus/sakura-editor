@@ -90,43 +90,6 @@ void CDropTargetWnd::RevokeDropTarget() noexcept
 }
 
 /*!
- * @brief 拡張ウィンドウのメッセージ配送
- *
- * @param[in] hWnd 宛先ウィンドウのハンドル
- * @param[in] uMsg メッセージコード
- * @param[in, opt] wParam 第1パラメーター
- * @param[in, opt] lParam 第2パラメーター
- *
- * @returns  メッセージ処理結果。値の意味はメッセージ依存。
- *
- * @note 戻り値0は「処理済み」を示すことが多いが、実装時に確認すること。
- */
-LRESULT CDropTargetWnd::DispatchEvent(
-	HWND hWnd,
-	UINT uMsg,
-	WPARAM wParam,
-	LPARAM lParam
-)
-{
-	if (WM_ENABLE == uMsg &&
-		GetEditWnd().GetHwnd() == hWnd)
-	{
-		// 右ドロップファイルの受け入れ設定／解除	// 2009.01.09 ryoji
-		// Note: DragAcceptFilesを適用した左ドロップについては Enable/Disable で自動的に受け入れ設定／解除が切り替わる
-		if (const auto enabled = BOOL(wParam)) {
-			RegisterDropTarget();
-		}
-		else {
-			RevokeDropTarget();
-		}
-		return 0L;
-	}
-
-	//あとはデフォルトに任せる
-	return Base::DispatchEvent(hWnd, uMsg, wParam, lParam);
-}
-
-/*!
  * @brief WM_DESTROYハンドラ
  *
  * WM_DESTROYはDestroyWindow関数によるウインドウ破棄中にポストされます。

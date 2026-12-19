@@ -1,7 +1,7 @@
 ﻿/*! @file */
 /*
 	Copyright (C) 2008, kobake
-	Copyright (C) 2018-2026, Sakura Editor Organization
+	Copyright (C) 2018-2022, Sakura Editor Organization
 
 	SPDX-License-Identifier: Zlib
 */
@@ -9,42 +9,14 @@
 #define SAKURA_STRING_EX2_9F6CF6F6_33BD_46DF_9492_0EAF6CFBAE22_H_
 #pragma once
 
-#include "basis/primitive.h"
-
-#include <string_view>
-
 class CEol;
 class CNativeA;
 class CNativeW;
 
 // Aug. 16, 2007 kobake
-
-wchar_t* wcs_pushW(
-	wchar_t *dst,
-	size_t dst_count,
-	std::wstring_view src
-);
-
-template <basis::NullTerminatedStringConstructible<WCHAR> A>
-	requires (!std::is_same_v<A, std::wstring_view>)
-constexpr wchar_t* wcs_pushW(
-	wchar_t* dst,
-	size_t dst_count,
-	const A& src
-)
-{
-	// 引数はNUL終端文字列として扱う
-	const auto _Src = cxx::NullTerminatedString{ src };
-
-	// 文字列を渡すバージョンを呼び出す
-	return wcs_pushW(
-		dst,
-		dst_count,
-		_Src.str()
-	);
-}
-
 wchar_t *wcs_pushW(wchar_t *dst, size_t dst_count, const wchar_t* src, size_t src_count);
+wchar_t *wcs_pushW(wchar_t *dst, size_t dst_count, const wchar_t* src);
+#define wcs_pushW wcs_pushW
 
 int AddLastChar( WCHAR* pszPath, int nMaxLen, WCHAR c );/* 2003.06.24 Moca 最後の文字が指定された文字でないときは付加する */
 size_t LimitStringLengthW( LPCWSTR pszData, size_t nDataLength, size_t nLimitLength, CNativeW& cmemDes );/* データを指定「文字数」以内に切り詰める */

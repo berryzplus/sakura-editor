@@ -354,31 +354,33 @@ void CSakuraEnvironment::ExpandParameter(const wchar_t* pszSource, wchar_t* pszB
 			}
 			break;
 		case L'p':	//	現在のページ
-			if (const auto pcEditWnd = GetEditWndPtr();
-				pcEditWnd &&
-				pcEditWnd->IsInPreviewMode())
 			{
-				auto curPageNum = std::to_wstring(pcEditWnd->m_pPrintPreview->GetCurPageNum() + 1);
-				q = wcs_pushW( q, q_max - q, curPageNum );
-				++p;
-			}
-			else {
-				q = wcs_pushW( q, q_max - q, PRINT_PREVIEW_ONLY );
-				++p;
+				CEditWnd*	pcEditWnd = GetMainWindow();	//	Sep. 10, 2002 genta
+				if (pcEditWnd->m_pPrintPreview){
+					wchar_t szText[1024];
+					_itow(pcEditWnd->m_pPrintPreview->GetCurPageNum() + 1, szText, 10);
+					q = wcs_pushW( q, q_max - q, szText, wcslen(szText));
+					++p;
+				}
+				else {
+					q = wcs_pushW( q, q_max - q, PRINT_PREVIEW_ONLY.c_str(), PRINT_PREVIEW_ONLY_LEN );
+					++p;
+				}
 			}
 			break;
 		case L'P':	//	総ページ
-			if (const auto pcEditWnd = GetEditWndPtr();
-				pcEditWnd &&
-				pcEditWnd->IsInPreviewMode())
 			{
-				auto allPageNum = std::to_wstring(pcEditWnd->m_pPrintPreview->GetAllPageNum() + 1);
-				q = wcs_pushW( q, q_max - q, allPageNum );
-				++p;
-			}
-			else {
-				q = wcs_pushW( q, q_max - q, PRINT_PREVIEW_ONLY );
-				++p;
+				CEditWnd*	pcEditWnd = GetMainWindow();	//	Sep. 10, 2002 genta
+				if (pcEditWnd->m_pPrintPreview){
+					wchar_t szText[1024];
+					_itow(pcEditWnd->m_pPrintPreview->GetAllPageNum(), szText, 10);
+					q = wcs_pushW( q, q_max - q, szText);
+					++p;
+				}
+				else {
+					q = wcs_pushW( q, q_max - q, PRINT_PREVIEW_ONLY.c_str(), PRINT_PREVIEW_ONLY_LEN );
+					++p;
+				}
 			}
 			break;
 		case L'D':	//	タイムスタンプ

@@ -10,7 +10,6 @@
 */
 #include "StdAfx.h"
 #include "window/CMainToolBar.h"
-
 #include "window/CEditWnd.h"
 #include "CEditApp.h"
 #include "util/os.h"
@@ -21,58 +20,65 @@
 #include "CSelectLang.h"
 #include "apiwrap/DarkMode.h"
 
-/*!
- * @brief ツールバーの検索ボックスを表示しているときのフック処理
- * 
- */
-LRESULT CALLBACK CMainToolBar::SearchBox::GetMsgProc(
-	int nCode,
-	WPARAM wParam,
-	LPARAM lParam
-)
+CMainToolBar::CMainToolBar(CEditWnd* pOwner)
+: m_pOwner(pOwner)
 {
-	auto pThis = getInstance();
-
-	auto& searchBox = pThis->m_SearchBox;
-
-	if (auto msg = LPMSG(lParam);
-		nCode == HC_ACTION &&
-		wParam == PM_REMOVE &&
-		msg &&
-		WM_KEYFIRST <= msg->message &&
-		msg->message <= WM_KEYLAST)
-	{
-		if (const auto hWndSearchBox = searchBox.GetHwnd();
-			::IsDialogMessageW(hWndSearchBox, msg))
-		{
-			// 処理済みのメッセージを無効化する
-			msg->message = WM_NULL;
-			msg->wParam = 0;
-			msg->lParam = 0;
-
-			if (WM_KEYDOWN == msg->message)
-			{
-				HANDLE_WM_KEYDOWN(hWndSearchBox, msg->wParam, msg->lParam, searchBox.OnKey);
-			}
-		}
-	}
-
-	return ::CallNextHookEx(nullptr, nCode, wParam, lParam);
 }
 
-CMainToolBar::CMainToolBar(CEditWnd* pOwner)
-	: m_pOwner(pOwner)
-	, m_pcIcons(&pOwner->GetIcons())
+void CMainToolBar::Create( CImageListMgr* pcIcons )
 {
+	m_pcIcons = pcIcons;
+}
+
+/*! 検索ボックスでの処理 */
+void CMainToolBar::ProcSearchBox( MSG *msg )
+{
+	if( msg->message == WM_KEYDOWN /* && ::GetParent( msg->hwnd ) == m_hwndSearchBox */ )
+	{
+		if( msg->wParam == VK_RETURN )  //リターンキー
+		{
+			//検索キーワードを取得
+			std::wstring strText;
+			if( 0 < GetSearchKey(strText) )	//キー文字列がある
+			{
+				if( strText.size() < _MAX_PATH ){
+					//検索キーを登録
+					CSearchKeywordManager().AddToSearchKeyArr( strText.c_str() );
+				}
+				m_pOwner->GetActiveView().m_strCurSearchKey = std::move(strText);
+				m_pOwner->GetActiveView().m_bCurSearchUpdate = true;
+				m_pOwner->GetActiveView().ChangeCurRegexp();
+
+				//検索ボックスを更新	// 2010/6/6 Uchi
+				AcceptSharedSearchKey();
+
+				//先にフォーカスを移動しておかないとキャレットが消える
+				SetFocus(GetActiveView().GetHwnd());
+
+				// 検索開始時のカーソル位置登録条件を変更 02/07/28 ai start
+				m_pOwner->GetActiveView().m_ptSrchStartPos_PHY = m_pOwner->GetActiveView().GetCaret().GetCaretLogicPos();
+				// 02/07/28 ai end
+
+				//次を検索
+				m_pOwner->OnCommand( (WORD)0 /*メニュー*/, (WORD)F_SEARCH_NEXT, nullptr );
+			}
+		}
+		else if( msg->wParam == VK_TAB )	//タブキー
+		{
+			//フォーカスを移動
+			//	2004.10.27 MIK IME表示位置のずれ修正
+			::SetFocus( m_pOwner->GetHwnd()  );
+		}
+	}
 }
 
 /*! サブクラス化したツールバーのウィンドウプロシージャ
 	@author ryoji
 	@date 2006.09.06 ryoji
 */
-LRESULT CMainToolBar::DispatchEvent(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
+LRESULT CALLBACK CMainToolBar::ToolBarWndProc( HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam, UINT_PTR uIdSubclass, [[maybe_unused]] DWORD_PTR dwRefData )
 {
-	switch (uMsg)
+	switch( msg )
 	{
 	// WinXP Visual Style のときにツールバー上でのマウス左右ボタン同時押しで無応答になる
 	//（マウスをキャプチャしたまま放さない） 問題を回避するために右ボタンを無視する
@@ -80,11 +86,14 @@ LRESULT CMainToolBar::DispatchEvent(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM 
 	case WM_RBUTTONUP:
 		return 0L;				// 右ボタンの UP/DOWN は本来のウィンドウプロシージャに渡さない
 
+	case WM_DESTROY:
+		// サブクラス化解除
+		::RemoveWindowSubclass(hWnd, &ToolBarWndProc, uIdSubclass);
+		return 0L;
 	default:
 		break;
 	}
-
-	return Base::DispatchEvent(hWnd, uMsg, wParam, lParam);
+	return ::DefSubclassProc( hWnd, msg, wParam, lParam );
 }
 
 /* ツールバー作成
@@ -169,7 +178,7 @@ void CMainToolBar::CreateToolBar( void )
 	}
 	else{
 		// 2006.09.06 ryoji ツールバーをサブクラス化する
-		AttachWnd(m_hwndToolBar);
+		::SetWindowSubclass(m_hwndToolBar, &ToolBarWndProc, 0, 0);
 
 		// pixel数をベタ書きするとHighDPI環境でずれるのでシステム値を取得して使う
 		const int cxBorder = DpiScaleX( 1 );
@@ -267,11 +276,15 @@ void CMainToolBar::CreateToolBar( void )
 					RECT			rc;
 					TBBUTTONINFO	tbi;
 					TBBUTTON		my_tbb;
+					LOGFONT		lf;
 
 					switch( tbb.idCommand )
 					{
 					case F_SEARCH_BOX:
-						if (m_SearchBox.GetHwnd()) break;
+						if( m_hwndSearchBox )
+						{
+							break;
+						}
 						
 						//セパレータ作る
 						memset_raw( &my_tbb, 0, sizeof(my_tbb) );
@@ -297,33 +310,49 @@ void CMainToolBar::CreateToolBar( void )
 						rc.right -= cxBorder;
 
 						//コンボボックスを作る
-						if( const auto hWndSearchBox = ::CreateWindowExW(
-							0L,
-							WC_COMBOBOX,
-							L"Combo",
-							WS_CHILD | WS_VISIBLE
-							| WS_TABSTOP
-							| WS_VSCROLL
-							| CBS_DROPDOWN
-							| CBS_AUTOHSCROLL
-							,
-							rc.left,
-							rc.top,
-							rc.right - rc.left,
-							(rc.bottom - rc.top) * 10,
-							m_hwndToolBar,
-							HMENU(INT_PTR(tbb.idCommand)),
-							CEditApp::getInstance()->GetAppInstance(),
-							nullptr
-						);
-							hWndSearchBox )
+						m_hwndSearchBox = CreateWindow( WC_COMBOBOX, L"Combo",
+								WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWN
+								/*| CBS_SORT*/ | CBS_AUTOHSCROLL /*| CBS_DISABLENOSCROLL*/,
+								rc.left, rc.top, rc.right - rc.left, (rc.bottom - rc.top) * 10,
+								m_hwndToolBar, (HMENU)(INT_PTR)tbb.idCommand, CEditApp::getInstance()->GetAppInstance(), nullptr );
+						if( m_hwndSearchBox )
 						{
-							m_SearchBox.AttachWnd(hWndSearchBox);
+							m_pOwner->SetCurrentFocus(0);
+
+							lf = m_pOwner->GetLogfont();
+							//memset_raw( &lf, 0, sizeof(lf) );
+							lf.lfHeight			= DpiPointsToPixels(-9); // Jan. 14, 2003 genta ダイアログにあわせてちょっと小さく	// 2009.10.01 ryoji 高DPI対応（ポイント数から算出）
+							lf.lfWidth			= 0;
+							lf.lfEscapement		= 0;
+							lf.lfOrientation	= 0;
+							lf.lfWeight			= FW_NORMAL;
+							lf.lfItalic			= FALSE;
+							lf.lfUnderline		= FALSE;
+							lf.lfStrikeOut		= FALSE;
+							//lf.lfCharSet		= GetDllShareData().m_Common.m_sView.m_lf.lfCharSet;
+							lf.lfOutPrecision	= OUT_TT_ONLY_PRECIS;		// Raster Font を使わないように
+							//lf.lfClipPrecision	= GetDllShareData().m_Common.m_sView.m_lf.lfClipPrecision;
+							//lf.lfQuality		= GetDllShareData().m_Common.m_sView.m_lf.lfQuality;
+							//lf.lfPitchAndFamily	= GetDllShareData().m_Common.m_sView.m_lf.lfPitchAndFamily;
+							//wcsncpy( lf.lfFaceName, GetDllShareData().m_Common.m_sView.m_lf.lfFaceName, int(std::size(lf.lfFaceName)));	// 画面のフォントに設定	2012/11/27 Uchi
+							m_hFontSearchBox = ::CreateFontIndirect( &lf );
+							if( m_hFontSearchBox )
+							{
+								::SendMessage( m_hwndSearchBox, WM_SETFONT, (WPARAM)m_hFontSearchBox, MAKELONG (TRUE, 0) );
+							}
+
+							// //入力長制限
+							// Combo_LimitText( m_hwndSearchBox, (WPARAM)_MAX_PATH - 1 );
+
+							//検索ボックスを更新	// 関数化 2010/6/6 Uchi
+							AcceptSharedSearchKey();
+
+							CDialog::SetComboBoxDeleter(m_hwndSearchBox, &m_cRecentSearch);
 
 							// コンボボックスの垂直位置を調整する
 							CMyRect rcCombo;
-							::GetWindowRect( hWndSearchBox, &rcCombo );
-							::SetWindowPos( hWndSearchBox, nullptr,
+							::GetWindowRect( m_hwndSearchBox, &rcCombo );
+							::SetWindowPos( m_hwndSearchBox, nullptr,
 								rc.left,	//作ったときと同じ値を指定
 								rc.top + (rc.bottom - rc.top - rcCombo.Height()) / 2,
 								0,			//rcCombo.Width()のまま変えない
@@ -387,11 +416,18 @@ void CMainToolBar::DestroyToolBar( void )
 {
 	if( m_hwndToolBar )
 	{
-		if (const auto hWndSearchBox = m_SearchBox.GetHwnd())
+		if( m_hwndSearchBox )
 		{
-			::DestroyWindow(hWndSearchBox);
+			if( m_hFontSearchBox )
+			{
+				::DeleteObject( m_hFontSearchBox );
+				m_hFontSearchBox = nullptr;
+			}
 
-			GetEditWnd().SetCurrentFocus(0);
+			::DestroyWindow( m_hwndSearchBox );
+			m_hwndSearchBox = nullptr;
+
+			m_pOwner->SetCurrentFocus(0);
 		}
 
 		::DestroyWindow( m_hwndToolBar );
@@ -419,6 +455,16 @@ void CMainToolBar::DestroyToolBar( void )
 	}
 
 	return;
+}
+
+//! メッセージ処理。なんか処理したなら true を返す。
+bool CMainToolBar::EatMessage(MSG* msg)
+{
+	if( m_hwndSearchBox && ::IsDialogMessage( m_hwndSearchBox, msg ) ){	//検索コンボボックス
+		ProcSearchBox( msg );
+		return true;
+	}
+	return false;
 }
 
 /*! ツールバー更新用タイマーの処理
@@ -482,18 +528,18 @@ void CMainToolBar::UpdateToolbar( void )
 //検索ボックスを更新
 void CMainToolBar::AcceptSharedSearchKey()
 {
-	if (const auto hWndSearchBox = m_SearchBox.GetHwnd())
+	if( m_hwndSearchBox )
 	{
 		int	i;
 		// 2013.05.28 Combo_ResetContentだとちらつくのでDeleteStringでリストだけ削除
-		while (ApiWrap::Combo_GetCount(hWndSearchBox) > 0) {
-			ApiWrap::Combo_DeleteString(hWndSearchBox, 0);
+		while (ApiWrap::Combo_GetCount(m_hwndSearchBox) > 0) {
+			ApiWrap::Combo_DeleteString(m_hwndSearchBox, 0);
 		}
 		const CRecentSearch searchKeys{};
 		const auto nSize = searchKeys.GetItemCount();
 		for( i = 0; i < nSize; i++ )
 		{
-			ApiWrap::Combo_AddString( hWndSearchBox, searchKeys.GetItemText(i) );
+			ApiWrap::Combo_AddString( m_hwndSearchBox, searchKeys.GetItemText(i) );
 		}
 		const wchar_t* pszText;
 		if( (GetDllShareData().m_Common.m_sSearch.m_bInheritKeyOtherView
@@ -510,15 +556,15 @@ void CMainToolBar::AcceptSharedSearchKey()
 		std::wstring strText;
 		GetSearchKey(strText);
 		if( 0 < nSize && 0 != strText.compare(pszText) ){
-			::SetWindowText(hWndSearchBox, pszText);
+			::SetWindowText(m_hwndSearchBox, pszText);
 		}
 	}
 }
 
 size_t CMainToolBar::GetSearchKey(std::wstring& strText)
 {
-	if (const auto hWndSearchBox = m_SearchBox.GetHwnd()) {
-		ApiWrap::Wnd_GetText( hWndSearchBox, strText );
+	if( m_hwndSearchBox ){
+		ApiWrap::Wnd_GetText( m_hwndSearchBox, strText );
 	}else{
 		strText.clear();
 	}
@@ -531,112 +577,7 @@ size_t CMainToolBar::GetSearchKey(std::wstring& strText)
 */
 void CMainToolBar::SetFocusSearchBox( void ) const
 {
-	if (const auto hWndSearchBox = m_SearchBox.GetHwnd()) {
-		::SetFocus(hWndSearchBox);
-	}
-}
-
-bool CMainToolBar::SearchBox::AttachWnd(
-	HWND hWnd
-)
-{
-	if (!Base::AttachWnd(hWnd)) return false;
-
-	m_hWnd = hWnd;
-
-	m_hHook = ::SetWindowsHookExW(
-		WH_GETMESSAGE,
-		&GetMsgProc,
-		nullptr,
-		::GetCurrentThreadId()
-	);
-
-	if (!m_hHook) return false;
-
-	LOGFONT lf{ GetEditWnd().GetLogfont() };
-
-	lf.lfHeight			= DpiPointsToPixels(-9); // Jan. 14, 2003 genta ダイアログにあわせてちょっと小さく	// 2009.10.01 ryoji 高DPI対応（ポイント数から算出）
-	lf.lfWidth			= 0;
-	lf.lfEscapement		= 0;
-	lf.lfOrientation	= 0;
-	lf.lfWeight			= FW_NORMAL;
-	lf.lfItalic			= FALSE;
-	lf.lfUnderline		= FALSE;
-	lf.lfStrikeOut		= FALSE;
-	lf.lfOutPrecision	= OUT_TT_ONLY_PRECIS;		// Raster Font を使わないように
-
-	m_hFont = ::CreateFontIndirectW(&lf);
-	if (m_hFont)
-	{
-		SetWindowFont(hWnd, m_hFont, TRUE);
-	}
-
-	GetEditWnd().SetCurrentFocus(0);
-
-	//検索ボックスを更新
-	m_This.AcceptSharedSearchKey();
-
-	CDialog::SetComboBoxDeleter(hWnd, &m_cRecentSearch);
-
-	return true;
-}
-
-void CMainToolBar::SearchBox::OnDestroy(HWND hWnd)
-{
-	m_hFont = nullptr;
-
-	if (m_hHook) {
-		::UnhookWindowsHookEx(m_hHook);
-
-		m_hHook = nullptr;
-	}
-
-	Base::OnDestroy(hWnd);
-}
-
-/*! 検索ボックスでの処理 */
-void CMainToolBar::SearchBox::OnKey(HWND hWnd, UINT vk, BOOL fDown, int cRepeat, UINT flags)
-{
-	UNREFERENCED_PARAMETER(hWnd);
-	UNREFERENCED_PARAMETER(fDown);
-	UNREFERENCED_PARAMETER(cRepeat);
-	UNREFERENCED_PARAMETER(flags);
-
-	if (VK_RETURN == vk)  //リターンキー
-	{
-		//検索キーワードを取得
-		std::wstring strText;
-		if (m_This.GetSearchKey(strText) <= 0)	//キー文字列がある
-		{
-			return;
-		}
-
-		if (strText.size() < _MAX_PATH) {
-			//検索キーを登録
-			CSearchKeywordManager().AddToSearchKeyArr( strText.c_str() );
-		}
-
-		GetActiveView().m_strCurSearchKey = std::move(strText);
-		GetActiveView().m_bCurSearchUpdate = true;
-		GetActiveView().ChangeCurRegexp();
-
-		//検索ボックスを更新	// 2010/6/6 Uchi
-		m_This.AcceptSharedSearchKey();
-
-		//先にフォーカスを移動しておかないとキャレットが消える
-		SetFocus(GetActiveView().GetHwnd());
-
-		// 検索開始時のカーソル位置登録条件を変更 02/07/28 ai start
-		GetActiveView().m_ptSrchStartPos_PHY = GetActiveView().GetCaret().GetCaretLogicPos();
-		// 02/07/28 ai end
-
-		//次を検索
-		FORWARD_WM_COMMAND(GetEditWnd().GetHwnd(), F_SEARCH_NEXT, nullptr, 0, GetEditWnd().DispatchEvent);
-	}
-	else if (VK_TAB == vk)	//タブキー
-	{
-		//フォーカスを移動
-		//	2004.10.27 MIK IME表示位置のずれ修正
-		::SetFocus(GetEditWnd().GetHwnd());
+	if( m_hwndSearchBox ){
+		::SetFocus(m_hwndSearchBox);
 	}
 }
