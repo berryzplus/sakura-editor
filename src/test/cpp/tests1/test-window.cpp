@@ -2102,16 +2102,17 @@ TEST_F(EditWndTest, OnNcCreate101)
 	GetDllShareData().m_sNodes.m_nEditArrNum = 0;
 }
 
-TEST_F(EditWndTest, OnEnable101)
+TEST_F(EditWndTest, CDropTargetWnd_OnEnable001)
 {
 	auto pUser32 = (MockUser32*)User32::getInstance();
 	EXPECT_CALL(*pUser32, MessageBoxExW(_, StrEq(LS(STR_ERR_DLGDRPTGT1)), _, _, _))
 		.Times(1)
 		.WillOnce(Return(IDOK));
 
+	const auto target = std::make_unique<CDropTargetWnd>();
 	HWND hWndEdit = nullptr;
-	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, WM_ENABLE, TRUE, 0L), IsFalse());
-	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, WM_ENABLE, FALSE, 0L), IsFalse());
+	EXPECT_THAT(target->DispatchEvent(hWndEdit, WM_ENABLE, TRUE, 0L), IsFalse());
+	EXPECT_THAT(target->DispatchEvent(hWndEdit, WM_ENABLE, FALSE, 0L), IsFalse());
 }
 
 TEST_F(EditWndTest, OnSetText101)
