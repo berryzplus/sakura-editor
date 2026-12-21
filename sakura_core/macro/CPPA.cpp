@@ -628,12 +628,21 @@ bool CPPA::CallHandleFunction(
 		}
 	}
 
-	return CMacro::HandleFunction(
-		m_CurInstance->m_pcEditView,
-		static_cast<EFunctionCode>(Index),
-		varArgs,
-		*Result
-	);
+	bool bRet = true;
+	try
+	{
+		bRet = CMacro::HandleFunction(
+			m_CurInstance->m_pcEditView,
+			static_cast<EFunctionCode>(Index),
+			varArgs,
+			*Result
+		);
+	}
+	catch (...) {
+		bRet = false;
+	}
+
+	return bRet;
 }
 
 #if PPADLL_VER >= 123
