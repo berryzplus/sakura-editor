@@ -1431,8 +1431,22 @@ bool CMacro::HandleCommand(
 			const long nArg = Argument[0] != nullptr ? _wtoi(Argument[0]) : 0;
 			varArgs.emplace_back(nArg, VT_I4);
 
-			VARIANT vResult;			// HandleFunctionから返る値
-			return HandleFunction( pcEditView, Index, varArgs, vResult );
+			bool bRet = true;
+			try
+			{
+				VARIANT vResult;			// HandleFunctionから返る値
+				bRet = HandleFunction(
+					pcEditView,
+					Index,
+					varArgs,
+					vResult
+				);
+			}
+			catch (...) {
+				bRet = false;
+			}
+
+			return bRet;
 		}
 	case F_SETFONTSIZE:
 		{
