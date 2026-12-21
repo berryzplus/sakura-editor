@@ -303,7 +303,7 @@ PyObject* handleFunction(PyObject* self, PyObject* args)
 	USE_PYTHON_API(PyUnicode_AsWideCharString);
 	USE_PYTHON_API(PyUnicode_FromWideChar);
 
-	const PyMethodDef* pDesc = (const PyMethodDef*) PyCapsule_GetPointer(self, nullptr);
+	const auto pDesc = (const PyMethodDef*) PyCapsule_GetPointer(self, nullptr);
 	ptrdiff_t idx = pDesc - &g_functionDescs[0];
 	assert(idx >= 0);
 	assert((size_t)idx < g_functionNames.size());
@@ -359,13 +359,14 @@ PyObject* handleFunction(PyObject* self, PyObject* args)
 		}
 
 		std::wstring str;
+		_bstr_t bstrVal;
 		switch (varResult.vt) {
 		case VT_I4:
 			retObj = PyLong_FromLong(varResult.lVal);
 			break;
 		case VT_BSTR:
-			Wrap(&varResult.bstrVal)->GetW(&str);
-			retObj = PyUnicode_FromWideChar(varResult.bstrVal, str.size());
+			bstrVal = varResult;
+			retObj = PyUnicode_FromWideChar(bstrVal, bstrVal.length());
 			break;
 		default:
 			assert(false);
