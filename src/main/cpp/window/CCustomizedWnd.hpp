@@ -47,6 +47,10 @@ public:
 		HWND hWnd
 	);
 
+	virtual bool DetachWnd(
+		HWND hWnd
+	);
+
 	virtual LRESULT DispatchEvent(
 		HWND hWnd,
 		UINT uMsg,

@@ -7,7 +7,7 @@
 /*
 	Copyright (C) 2002, YAZAKI
 	Copyright (C) 2003, かろと
-	Copyright (C) 2018-2022, Sakura Editor Organization
+	Copyright (C) 2018-2026, Sakura Editor Organization
 
 	SPDX-License-Identifier: Zlib
 */
@@ -16,21 +16,31 @@
 #define SAKURA_CPRINTPREVIEW_71FC07B8_7648_4179_81A7_0FE3299DBA0A_H_
 #pragma once
 
-#include <Windows.h> // 2002/2/10 aroka
 #include "basis/SakuraBasis.h"
-#include "util/design_template.h"
-#include "CPrint.h" // 2002/2/10 aroka
+#include "cxx/ResourceHolder.hpp"
+#include "doc/layout/CLayoutMgr.h"
+#include "print/CPrint.h"
 #include "types/CType.h"
+#include "util/design_template.h"
+#include "window/CCustomizedWnd.hpp"
+
+#include <memory>
+
+#include <Windows.h>
 
 class CColorStrategy;
 class CColorStrategyPool;
 class CDlgCancel;
 class CEditWnd;
-class CLayout;
-class CLayoutMgr;
 class CStringRef;
 
-class CPrintPreview {
+class CPrintPreview final : public CCustomizedWnd {
+private:
+	using CLayoutMgrHolder = std::unique_ptr<CLayoutMgr>;
+
+	using Base = CCustomizedWnd;
+	using Me = CPrintPreview;
+
 	static constexpr auto COMPAT_BMP_BASE =      1;   /* COMPAT_BMP_SCALEピクセル幅を複写する画面ピクセル幅 */
 	static constexpr auto COMPAT_BMP_SCALE =     2;   /* 互換BMPのCOMPAT_BMP_BASEに対する倍率(1以上の整数倍) */
 
@@ -39,12 +49,14 @@ public:
 	/*
 	||  コンストラクタ
 	*/
-	CPrintPreview( class CEditWnd* pParentWnd );
-	~CPrintPreview();
+	explicit CPrintPreview(CEditWnd* pParentWnd);
+	~CPrintPreview() override;
 
 	/*
 	||	イベント
 	*/
+	LRESULT DispatchEvent(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) override;
+
 	//	Window Messages
 	LRESULT OnPaint(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);	/* 描画処理 */
 	LRESULT OnSize(WPARAM wParam, LPARAM lParam);				/* WM_SIZE 処理 */
@@ -62,7 +74,6 @@ public:
 	void OnPreviewGoDirectPage( void );
 	void OnPreviewZoom( BOOL bZoomUp );
 	void OnPrint( void );	/* 印刷実行 */
-	BOOL OnPrintPageSetting( void );
 	void OnCheckAntialias( void );
 
 	/*
@@ -249,7 +260,8 @@ protected:
 	CColorStrategyPool*	m_pool;					// 色定義管理情報
 
 public:
-	class CLayoutMgr*	m_pLayoutMgr_Print;		/* 印刷用のレイアウト管理情報 */
+	CLayoutMgrHolder	m_pLayoutMgr_Print = std::make_unique<CLayoutMgr>();	/* 印刷用のレイアウト管理情報 */
+
 protected:
 	STypeConfig m_typePrint;
 
@@ -261,4 +273,5 @@ protected:
 
 	DISALLOW_COPY_AND_ASSIGN(CPrintPreview);
 };
+
 #endif /* SAKURA_CPRINTPREVIEW_71FC07B8_7648_4179_81A7_0FE3299DBA0A_H_ */
