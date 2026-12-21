@@ -62,6 +62,7 @@ constexpr std::array g_PythonFunctions{
 	DECLARE_API_FUNCTION(PyDict_New),
 	DECLARE_API_FUNCTION(PyErr_BadArgument),
 	DECLARE_API_FUNCTION(PyErr_Fetch),
+	DECLARE_API_FUNCTION(PyErr_NoMemory),
 	DECLARE_API_FUNCTION(PyErr_NormalizeException),
 	DECLARE_API_FUNCTION(PyErr_Restore),
 	DECLARE_API_FUNCTION(PyEval_EvalCode),
@@ -295,6 +296,7 @@ PyObject* handleFunction(PyObject* self, PyObject* args)
 {
 	USE_PYTHON_API(PyCapsule_GetPointer);
 	USE_PYTHON_API(PyErr_BadArgument);
+	USE_PYTHON_API(PyErr_NoMemory);
 	USE_PYTHON_API(PyLong_AsLong);
 	USE_PYTHON_API(PyLong_FromLong);
 	USE_PYTHON_API(PyMem_Free);
@@ -344,8 +346,11 @@ PyObject* handleFunction(PyObject* self, PyObject* args)
 		}
 	}
 
+	if (i != nArgs) return nullptr;
+
 	PyObject* retObj = nullptr;
-	if (i == nArgs) {
+	try
+	{
 		_variant_t varResult{};
 		if (const auto ret = CMacro::HandleFunction(
 			&GetEditWnd().GetActiveView(),
@@ -372,6 +377,9 @@ PyObject* handleFunction(PyObject* self, PyObject* args)
 			assert(false);
 			break;
 		}
+	}
+	catch (const std::bad_alloc&) {
+		PyErr_NoMemory();
 	}
 
 	return retObj;
