@@ -28,6 +28,7 @@
 #include <utility>
 #include <vector>
 
+#include <comutil.h>
 #include <io.h>
 
 #include <Shlwapi.h>
@@ -308,10 +309,12 @@ PyObject* handleFunction(PyObject* self, PyObject* args)
 	assert((size_t)idx < g_functionNames.size());
 	const MacroFuncInfo* info = &CSMacroMgr::GetFuncInfo()[idx];
 
-	VARIANT vtArgs[8];
+	std::vector<_variant_t> varArgs{};
 	size_t nArgs = PyTuple_Size(args);
+	varArgs.reserve(nArgs);
+
 	size_t i;
-	for (i=0; i<nArgs; ++i) {
+	for (i = 0; i < nArgs; ++i) {
 		PyObject* arg = PyTuple_GetItem(args, i);
 		if (!arg)
 			break;
@@ -323,49 +326,52 @@ PyObject* handleFunction(PyObject* self, PyObject* args)
 
 		const VARTYPE varType = info->m_varArguments[i];
 
-		::VariantInit(&vtArgs[i]);
-		if (varType == VT_BSTR) {
-			Py_ssize_t sz = 0;
-			wchar_t* str = PyUnicode_AsWideCharString(arg, &sz);
-			assert(str);
-			SysString S(str, (int)sz);
-			Wrap(&vtArgs[i])->Receive(S);
-			PyMem_Free(str);
-		}else if (varType == VT_I4) {
-			vtArgs[i].vt = VT_I4;
-			vtArgs[i].lVal = PyLong_AsLong(arg);
-		}else {
-			assert(false);
+		if (VT_BSTR == varType) {
+			Py_ssize_t argLen = 0;
+			const auto pszArg = PyUnicode_AsWideCharString(arg, &argLen);
+			if (!pszArg) break;
+			_bstr_t bstrArg{ ::SysAllocStringLen(pszArg, UINT(argLen)), false};
+			varArgs.emplace_back(bstrArg);
+			PyMem_Free(pszArg);
+		}
+		else if (VT_I4 == varType) {
+			const auto nArg = PyLong_AsLong(arg);
+			varArgs.emplace_back(nArg, VT_I4);
+		}
+		else {
+			PyErr_BadArgument();
+			break;
 		}
 	}
 
 	PyObject* retObj = nullptr;
 	if (i == nArgs) {
-		VARIANT vtResult;
-		::VariantInit(&vtResult);
-		bool ret = CMacro::HandleFunction(
+		_variant_t varResult{};
+		if (const auto ret = CMacro::HandleFunction(
 			&GetEditWnd().GetActiveView(),
-			(EFunctionCode)info->m_nFuncID, vtArgs, (int)nArgs, vtResult);
-		if (!ret) {
+			(EFunctionCode)info->m_nFuncID,
+			varArgs.data(),
+			static_cast<int>(varArgs.size()),
+			varResult
+		);
+			!ret)
+		{
 			DEBUG_TRACE(L"CMacro::HandleFunction failed, EFunctionCode: %d\n", info->m_nFuncID);
 		}
+
 		std::wstring str;
-		switch (vtResult.vt) {
+		switch (varResult.vt) {
 		case VT_I4:
-			retObj = PyLong_FromLong(vtResult.lVal);
+			retObj = PyLong_FromLong(varResult.lVal);
 			break;
 		case VT_BSTR:
-			Wrap(&vtResult.bstrVal)->GetW(&str);
-			retObj = PyUnicode_FromWideChar(str.c_str(), str.size());
+			Wrap(&varResult.bstrVal)->GetW(&str);
+			retObj = PyUnicode_FromWideChar(varResult.bstrVal, str.size());
 			break;
 		default:
 			assert(false);
 			break;
 		}
-		::VariantClear(&vtResult);
-	}
-	for (size_t j = 0; j < i; ++j) {
-		::VariantClear(&vtArgs[j]);
 	}
 
 	return retObj;
