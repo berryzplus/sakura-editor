@@ -33,7 +33,14 @@ bool CEditorIfObj::HandleFunction(
 	VARIANT &Result
 )
 {
-	return CMacro::HandleFunction( View, ID, Arguments, ArgSize, Result );
+	std::vector<_variant_t> varArgs{};
+	varArgs.reserve(ArgSize);
+
+	for (int i = 0; i < ArgSize; ++i) {
+		varArgs.emplace_back(Arguments[i]);
+	}
+
+	return CMacro::HandleFunction( View, ID, varArgs, Result );
 }
 
 //コマンドを処理する

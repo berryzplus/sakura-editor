@@ -1423,12 +1423,16 @@ bool CMacro::HandleCommand(
 	case F_SETDRAWSWITCH:	//  再描画スイッチを取得、設定する
 	case F_CHGINSSPACE:		// SPACEの挿入を取得、設定する
 		{
-			VARIANT vArg[1];			// HandleFunctionに渡す引数
-			VARIANT vResult;			// HandleFunctionから返る値
+			// HandleFunctionに渡す引数
+			std::vector<_variant_t> varArgs{};
+			varArgs.reserve(1);
+
 			//	一つ目の引数が数値。
-			vArg[0].vt = VT_I4;
-			vArg[0].intVal = (Argument[0] != nullptr ? _wtoi(Argument[0]) : 0 );
-			return HandleFunction( pcEditView, Index, vArg, 1, vResult );
+			const long nArg = Argument[0] != nullptr ? _wtoi(Argument[0]) : 0;
+			varArgs.emplace_back(nArg, VT_I4);
+
+			VARIANT vResult;			// HandleFunctionから返る値
+			return HandleFunction( pcEditView, Index, varArgs, vResult );
 		}
 	case F_SETFONTSIZE:
 		{
@@ -1613,11 +1617,13 @@ inline bool VariantToI4(Variant& varCopy, const VARIANT& arg)
 bool CMacro::HandleFunction(
 	CEditView *View,
 	EFunctionCode ID,
-	const VARIANT *Arguments,
-	int ArgSize,
-	VARIANT &Result
+	std::span<const _variant_t> varArgs,
+	VARIANT& Result
 )
 {
+	const auto& Arguments = varArgs;
+	const auto ArgSize = int(varArgs.size());
+
 	Variant varCopy;	// VT_BYREFだと困るのでコピー用
 
 	//2003-02-21 鬼

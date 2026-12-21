@@ -167,8 +167,7 @@ public:
 	void AddIntParam( const LPARAM nParam );
 
 	static bool HandleCommand( CEditView *View, EFunctionCode ID, const WCHAR* Argument[], const int ArgLengths[], const int ArgSize );
-	static bool HandleFunction( CEditView *View, EFunctionCode ID, const VARIANT *Arguments, const int ArgSize, VARIANT &Result);
-
+	static bool HandleFunction( CEditView *View, EFunctionCode ID, std::span<const _variant_t> varArgs, VARIANT& varResult );
 	//! Grep・Grep置換マクロの引数から、Grep の入力一式を作る
 	static GrepInfo MakeGrepInfo( const WCHAR* pszKey, const WCHAR* pszRep, const WCHAR* pszFile, const WCHAR* pszFolder, LPARAM lFlag, ECodeType nCharSet );
 	//! Grep の入力一式から、Grep・Grep置換マクロの第 4 引数のフラグを作る(MakeGrepInfo() の逆)

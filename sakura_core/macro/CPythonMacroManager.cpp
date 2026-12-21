@@ -350,8 +350,7 @@ PyObject* handleFunction(PyObject* self, PyObject* args)
 		if (const auto ret = CMacro::HandleFunction(
 			&GetEditWnd().GetActiveView(),
 			(EFunctionCode)info->m_nFuncID,
-			varArgs.data(),
-			static_cast<int>(varArgs.size()),
+			varArgs,
 			varResult
 		);
 			!ret)
