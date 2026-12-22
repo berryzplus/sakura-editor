@@ -36,452 +36,452 @@
 
 MacroFuncInfo CSMacroMgr::m_MacroFuncInfoCommandArr[] = 
 {
-//	機能番号			関数名			引数				作業用バッファ
+//	機能番号						関数名							引数				作業用バッファ
 
 	/* ファイル操作系 */
-	{F_FILENEW,						L"FileNew",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //新規作成
-	// {F_FILEOPEN,					L"FileOpen",				{VT_BSTR,  VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //開く
-	{F_FILEOPEN2,					L"FileOpen",				{VT_BSTR,  VT_I4,    VT_I4,    VT_BSTR},	VT_EMPTY,	nullptr}, //開く2
-	{F_FILESAVE,					L"FileSave",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //上書き保存
-	{F_FILESAVEALL,					L"FileSaveAll",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //上書き保存
-	{F_FILESAVEAS_DIALOG,			L"FileSaveAsDialog",		{VT_BSTR,  VT_I4,    VT_I4,    VT_EMPTY},	VT_EMPTY,	nullptr}, //名前を付けて保存(ダイアログ) 2013.05.02
-	{F_FILESAVEAS,					L"FileSaveAs",			{VT_BSTR,  VT_I4,    VT_I4,    VT_EMPTY},	VT_EMPTY,	nullptr}, //名前を付けて保存
-	{F_FILECLOSE,					L"FileClose",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //閉じて(無題)	//Oct. 17, 2000 jepro 「ファイルを閉じる」というキャプションを変更
-	{F_FILECLOSE_OPEN,				L"FileCloseOpen",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //閉じて開く
-	{F_FILE_REOPEN,					L"FileReopen",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //開き直す	//Dec. 4, 2002 genta
-	{F_FILE_REOPEN_SJIS,			L"FileReopenSJIS",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //SJISで開き直す
-	{F_FILE_REOPEN_JIS,				L"FileReopenJIS",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //JISで開き直す
-	{F_FILE_REOPEN_EUC,				L"FileReopenEUC",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //EUCで開き直す
-	{F_FILE_REOPEN_LATIN1,			L"FileReopenLatin1",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //Latin1で開き直す	// 2010/3/20 Uchi
-	{F_FILE_REOPEN_UNICODE,			L"FileReopenUNICODE",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //Unicodeで開き直す
-	{F_FILE_REOPEN_UNICODEBE,		L"FileReopenUNICODEBE",	{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //UnicodeBEで開き直す
-	{F_FILE_REOPEN_UTF8,			L"FileReopenUTF8",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //UTF-8で開き直す
-	{F_FILE_REOPEN_CESU8,			L"FileReopenCESU8",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //CESU-8で開き直す
-	{F_FILE_REOPEN_UTF7,			L"FileReopenUTF7",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //UTF-7で開き直す
-	{F_PRINT,						L"Print",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //印刷
-//	{F_PRINT_DIALOG,				L"PrintDialog",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //印刷ダイアログ
-	{F_PRINT_PREVIEW,				L"PrintPreview",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //印刷プレビュー
-	{F_PRINT_PAGESETUP,				L"PrintPageSetup",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //印刷ページ設定	//Sept. 14, 2000 jepro 「印刷のページレイアウトの設定」から変更
-	{F_OPEN_HfromtoC,				L"OpenHfromtoC",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //同名のC/C++ヘッダー(ソース)を開く	//Feb. 7, 2001 JEPRO 追加
-//	{F_OPEN_HHPP,					L"OpenHHpp",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //同名のC/C++ヘッダーファイルを開く	//Feb. 9, 2001 jepro「.cまたは.cppと同名の.hを開く」から変更		del 2008/6/23 Uchi
-//	{F_OPEN_CCPP,					L"OpenCCpp",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //同名のC/C++ソースファイルを開く	//Feb. 9, 2001 jepro「.hと同名の.c(なければ.cpp)を開く」から変更	del 2008/6/23 Uchi
-	{F_ACTIVATE_SQLPLUS,			L"ActivateSQLPLUS",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* Oracle SQL*Plusをアクティブ表示 */
-	{F_PLSQL_COMPILE_ON_SQLPLUS,	L"ExecSQLPLUS",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* Oracle SQL*Plusで実行 */
-	{F_BROWSE,						L"Browse",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ブラウズ
-	{F_VIEWMODE,					L"ViewMode",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ビューモード
-	{F_VIEWMODE,					L"ReadOnly",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ビューモード(旧)
-	{F_PROPERTY_FILE,				L"PropertyFile",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ファイルのプロパティ
-	{F_EXITALLEDITORS,				L"ExitAllEditors",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //編集の全終了	// 2007.02.13 ryoji 追加
-	{F_EXITALL,						L"ExitAll",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //サクラエディタの全終了	//Dec. 27, 2000 JEPRO 追加
-	{F_PUTFILE,						L"PutFile",				{VT_BSTR,  VT_I4,    VT_I4,    VT_EMPTY},   VT_EMPTY,	nullptr}, // 作業中ファイルの一時出力 2006.12.10 maru
-	{F_INSFILE,						L"InsFile",				{VT_BSTR,  VT_I4,    VT_I4,    VT_EMPTY},   VT_EMPTY,	nullptr}, // キャレット位置にファイル挿入 2006.12.10 maru
+	{F_FILENEW,						L"FileNew",						{},			VT_EMPTY,	nullptr}, //新規作成
+	// {F_FILEOPEN,					L"FileOpen",					{VT_BSTR},	VT_EMPTY,	nullptr}, //開く
+	{F_FILEOPEN2,					L"FileOpen",					{VT_BSTR,	VT_I4,    VT_I4,    VT_BSTR},	VT_EMPTY,	nullptr}, //開く2
+	{F_FILESAVE,					L"FileSave",					{},			VT_EMPTY,	nullptr}, //上書き保存
+	{F_FILESAVEALL,					L"FileSaveAll",					{},			VT_EMPTY,	nullptr}, //上書き保存
+	{F_FILESAVEAS_DIALOG,			L"FileSaveAsDialog",			{VT_BSTR,  VT_I4,    VT_I4},	VT_EMPTY,	nullptr}, //名前を付けて保存(ダイアログ) 2013.05.02
+	{F_FILESAVEAS,					L"FileSaveAs",					{VT_BSTR,  VT_I4,    VT_I4},	VT_EMPTY,	nullptr}, //名前を付けて保存
+	{F_FILECLOSE,					L"FileClose",					{},			VT_EMPTY,	nullptr}, //閉じて(無題)	//Oct. 17, 2000 jepro 「ファイルを閉じる」というキャプションを変更
+	{F_FILECLOSE_OPEN,				L"FileCloseOpen",				{},			VT_EMPTY,	nullptr}, //閉じて開く
+	{F_FILE_REOPEN,					L"FileReopen",					{VT_I4},	VT_EMPTY,	nullptr}, //開き直す	//Dec. 4, 2002 genta
+	{F_FILE_REOPEN_SJIS,			L"FileReopenSJIS",				{VT_I4},	VT_EMPTY,	nullptr}, //SJISで開き直す
+	{F_FILE_REOPEN_JIS,				L"FileReopenJIS",				{VT_I4},	VT_EMPTY,	nullptr}, //JISで開き直す
+	{F_FILE_REOPEN_EUC,				L"FileReopenEUC",				{VT_I4},	VT_EMPTY,	nullptr}, //EUCで開き直す
+	{F_FILE_REOPEN_LATIN1,			L"FileReopenLatin1",			{VT_I4},	VT_EMPTY,	nullptr}, //Latin1で開き直す	// 2010/3/20 Uchi
+	{F_FILE_REOPEN_UNICODE,			L"FileReopenUNICODE",			{VT_I4},	VT_EMPTY,	nullptr}, //Unicodeで開き直す
+	{F_FILE_REOPEN_UNICODEBE,		L"FileReopenUNICODEBE",			{VT_I4},	VT_EMPTY,	nullptr}, //UnicodeBEで開き直す
+	{F_FILE_REOPEN_UTF8,			L"FileReopenUTF8",				{VT_I4},	VT_EMPTY,	nullptr}, //UTF-8で開き直す
+	{F_FILE_REOPEN_CESU8,			L"FileReopenCESU8",				{VT_I4},	VT_EMPTY,	nullptr}, //CESU-8で開き直す
+	{F_FILE_REOPEN_UTF7,			L"FileReopenUTF7",				{VT_I4},	VT_EMPTY,	nullptr}, //UTF-7で開き直す
+	{F_PRINT,						L"Print",						{},			VT_EMPTY,	nullptr}, //印刷
+//	{F_PRINT_DIALOG,				L"PrintDialog",					{},			VT_EMPTY,	nullptr}, //印刷ダイアログ
+	{F_PRINT_PREVIEW,				L"PrintPreview",				{},			VT_EMPTY,	nullptr}, //印刷プレビュー
+	{F_PRINT_PAGESETUP,				L"PrintPageSetup",				{},			VT_EMPTY,	nullptr}, //印刷ページ設定	//Sept. 14, 2000 jepro 「印刷のページレイアウトの設定」から変更
+	{F_OPEN_HfromtoC,				L"OpenHfromtoC",				{},			VT_EMPTY,	nullptr}, //同名のC/C++ヘッダー(ソース)を開く	//Feb. 7, 2001 JEPRO 追加
+//	{F_OPEN_HHPP,					L"OpenHHpp",					{},			VT_EMPTY,	nullptr}, //同名のC/C++ヘッダーファイルを開く	//Feb. 9, 2001 jepro「.cまたは.cppと同名の.hを開く」から変更		del 2008/6/23 Uchi
+//	{F_OPEN_CCPP,					L"OpenCCpp",					{},			VT_EMPTY,	nullptr}, //同名のC/C++ソースファイルを開く	//Feb. 9, 2001 jepro「.hと同名の.c(なければ.cpp)を開く」から変更	del 2008/6/23 Uchi
+	{F_ACTIVATE_SQLPLUS,			L"ActivateSQLPLUS",				{},			VT_EMPTY,	nullptr}, /* Oracle SQL*Plusをアクティブ表示 */
+	{F_PLSQL_COMPILE_ON_SQLPLUS,	L"ExecSQLPLUS",					{},			VT_EMPTY,	nullptr}, /* Oracle SQL*Plusで実行 */
+	{F_BROWSE,						L"Browse",						{},			VT_EMPTY,	nullptr}, //ブラウズ
+	{F_VIEWMODE,					L"ViewMode",					{},			VT_EMPTY,	nullptr}, //ビューモード
+	{F_VIEWMODE,					L"ReadOnly",					{},			VT_EMPTY,	nullptr}, //ビューモード(旧)
+	{F_PROPERTY_FILE,				L"PropertyFile",				{},			VT_EMPTY,	nullptr}, //ファイルのプロパティ
+	{F_EXITALLEDITORS,				L"ExitAllEditors",				{},			VT_EMPTY,	nullptr}, //編集の全終了	// 2007.02.13 ryoji 追加
+	{F_EXITALL,						L"ExitAll",						{},			VT_EMPTY,	nullptr}, //サクラエディタの全終了	//Dec. 27, 2000 JEPRO 追加
+	{F_PUTFILE,						L"PutFile",						{VT_BSTR,  VT_I4,    VT_I4},   VT_EMPTY,	nullptr}, // 作業中ファイルの一時出力 2006.12.10 maru
+	{F_INSFILE,						L"InsFile",						{VT_BSTR,  VT_I4,    VT_I4},   VT_EMPTY,	nullptr}, // キャレット位置にファイル挿入 2006.12.10 maru
 
 	/* 編集系 */
-	{F_WCHAR,				L"Char",					{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //文字入力
-	{F_IME_CHAR,			L"CharIme",				{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //全角文字入力
-	{F_UNDO,				L"Undo",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //元に戻す(Undo)
-	{F_REDO,				L"Redo",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //やり直し(Redo)
-	{F_DELETE,				L"Delete",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //削除
-	{F_DELETE_BACK,			L"DeleteBack",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //カーソル前を削除
-	{F_WordDeleteToStart,	L"WordDeleteToStart",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //単語の左端まで削除
-	{F_WordDeleteToEnd,		L"WordDeleteToEnd",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //単語の右端まで削除
-	{F_WordCut,				L"WordCut",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //単語切り取り
-	{F_WordDelete,			L"WordDelete",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //単語削除
-	{F_LineCutToStart,		L"LineCutToStart",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //行頭まで切り取り(改行単位)
-	{F_LineCutToEnd,		L"LineCutToEnd",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //行末まで切り取り(改行単位)
-	{F_LineDeleteToStart,	L"LineDeleteToStart",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //行頭まで削除(改行単位)
-	{F_LineDeleteToEnd,		L"LineDeleteToEnd",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //行末まで削除(改行単位)
-	{F_CUT_LINE,			L"CutLine",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //行切り取り(折り返し単位)
-	{F_DELETE_LINE,			L"DeleteLine",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //行削除(折り返し単位)
-	{F_DUPLICATELINE,		L"DuplicateLine",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //行の二重化(折り返し単位)
-	{F_MOVELINE_UP,			L"MoveLineUp",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //行を上へ移動(改行単位)
-	{F_MOVELINE_DOWN,		L"MoveLineDown",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //行を下へ移動(改行単位)
-	{F_INDENT_TAB,			L"IndentTab",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //TABインデント
-	{F_UNINDENT_TAB,		L"UnindentTab",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //逆TABインデント
-	{F_INDENT_SPACE,		L"IndentSpace",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //SPACEインデント
-	{F_UNINDENT_SPACE,		L"UnindentSpace",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //逆SPACEインデント
-//	{F_WORDSREFERENCE,		L"WordReference",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //単語リファレンス
-	{F_LTRIM,				L"LTrim",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //左(先頭)の空白を削除 2001.12.03 hor
-	{F_RTRIM,				L"RTrim",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //右(末尾)の空白を削除 2001.12.03 hor
-	{F_SORT_ASC,			L"SortAsc",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //選択行の昇順ソート 2001.12.06 hor
-	{F_SORT_DESC,			L"SortDesc",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //選択行の降順ソート 2001.12.06 hor
-	{F_MERGE,				L"Merge",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //選択行のマージ 2001.12.06 hor
+	{F_WCHAR,						L"Char",						{VT_I4},	VT_EMPTY,	nullptr}, //文字入力
+	{F_IME_CHAR,					L"CharIme",						{VT_I4},	VT_EMPTY,	nullptr}, //全角文字入力
+	{F_UNDO,						L"Undo",						{},			VT_EMPTY,	nullptr}, //元に戻す(Undo)
+	{F_REDO,						L"Redo",						{},			VT_EMPTY,	nullptr}, //やり直し(Redo)
+	{F_DELETE,						L"Delete",						{},			VT_EMPTY,	nullptr}, //削除
+	{F_DELETE_BACK,					L"DeleteBack",					{},			VT_EMPTY,	nullptr}, //カーソル前を削除
+	{F_WordDeleteToStart,			L"WordDeleteToStart",			{},			VT_EMPTY,	nullptr}, //単語の左端まで削除
+	{F_WordDeleteToEnd,				L"WordDeleteToEnd",				{},			VT_EMPTY,	nullptr}, //単語の右端まで削除
+	{F_WordCut,						L"WordCut",						{},			VT_EMPTY,	nullptr}, //単語切り取り
+	{F_WordDelete,					L"WordDelete",					{},			VT_EMPTY,	nullptr}, //単語削除
+	{F_LineCutToStart,				L"LineCutToStart",				{},			VT_EMPTY,	nullptr}, //行頭まで切り取り(改行単位)
+	{F_LineCutToEnd,				L"LineCutToEnd",				{},			VT_EMPTY,	nullptr}, //行末まで切り取り(改行単位)
+	{F_LineDeleteToStart,			L"LineDeleteToStart",			{},			VT_EMPTY,	nullptr}, //行頭まで削除(改行単位)
+	{F_LineDeleteToEnd,				L"LineDeleteToEnd",				{},			VT_EMPTY,	nullptr}, //行末まで削除(改行単位)
+	{F_CUT_LINE,					L"CutLine",						{},			VT_EMPTY,	nullptr}, //行切り取り(折り返し単位)
+	{F_DELETE_LINE,					L"DeleteLine",					{},			VT_EMPTY,	nullptr}, //行削除(折り返し単位)
+	{F_DUPLICATELINE,				L"DuplicateLine",				{},			VT_EMPTY,	nullptr}, //行の二重化(折り返し単位)
+	{F_MOVELINE_UP,					L"MoveLineUp",					{},			VT_EMPTY,	nullptr}, //行を上へ移動(改行単位)
+	{F_MOVELINE_DOWN,				L"MoveLineDown",				{},			VT_EMPTY,	nullptr}, //行を下へ移動(改行単位)
+	{F_INDENT_TAB,					L"IndentTab",					{},			VT_EMPTY,	nullptr}, //TABインデント
+	{F_UNINDENT_TAB,				L"UnindentTab",					{},			VT_EMPTY,	nullptr}, //逆TABインデント
+	{F_INDENT_SPACE,				L"IndentSpace",					{},			VT_EMPTY,	nullptr}, //SPACEインデント
+	{F_UNINDENT_SPACE,				L"UnindentSpace",				{},			VT_EMPTY,	nullptr}, //逆SPACEインデント
+//	{F_WORDSREFERENCE,				L"WordReference",				{},			VT_EMPTY,	nullptr}, //単語リファレンス
+	{F_LTRIM,						L"LTrim",						{},			VT_EMPTY,	nullptr}, //左(先頭)の空白を削除 2001.12.03 hor
+	{F_RTRIM,						L"RTrim",						{},			VT_EMPTY,	nullptr}, //右(末尾)の空白を削除 2001.12.03 hor
+	{F_SORT_ASC,					L"SortAsc",						{},			VT_EMPTY,	nullptr}, //選択行の昇順ソート 2001.12.06 hor
+	{F_SORT_DESC,					L"SortDesc",					{},			VT_EMPTY,	nullptr}, //選択行の降順ソート 2001.12.06 hor
+	{F_MERGE,						L"Merge",						{},			VT_EMPTY,	nullptr}, //選択行のマージ 2001.12.06 hor
 
 	/* カーソル移動系 */
-	{F_UP,					L"Up",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //カーソル上移動
-	{F_DOWN,				L"Down",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //カーソル下移動
-	{F_LEFT,				L"Left",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //カーソル左移動
-	{F_RIGHT,				L"Right",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //カーソル右移動
-	{F_UP2,					L"Up2",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //カーソル上移動(２行ごと)
-	{F_DOWN2,				L"Down2",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //カーソル下移動(２行ごと)
-	{F_WORDLEFT,			L"WordLeft",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //単語の左端に移動
-	{F_WORDRIGHT,			L"WordRight",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //単語の右端に移動
-	{F_GOLINETOP,			L"GoLineTop",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //行頭に移動(折り返し単位/改行単位)
-	{F_GOLINEEND,			L"GoLineEnd",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //行末に移動(折り返し単位)
-	{F_HalfPageUp,			L"HalfPageUp",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //半ページアップ	//Oct. 6, 2000 JEPRO 名称をPC-AT互換機系に変更(ROLL→PAGE) //Oct. 10, 2000 JEPRO 名称変更
-	{F_HalfPageDown,		L"HalfPageDown",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //半ページダウン	//Oct. 6, 2000 JEPRO 名称をPC-AT互換機系に変更(ROLL→PAGE) //Oct. 10, 2000 JEPRO 名称変更
-	{F_1PageUp,				L"PageUp",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //１ページアップ	//Oct. 10, 2000 JEPRO 従来のページアップを半ページアップと名称変更し１ページアップを追加
-	{F_1PageUp,				L"1PageUp",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //１ページアップ	//Oct. 10, 2000 JEPRO 従来のページアップを半ページアップと名称変更し１ページアップを追加
-	{F_1PageDown,			L"PageDown",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //１ページダウン	//Oct. 10, 2000 JEPRO 従来のページダウンを半ページダウンと名称変更し１ページダウンを追加
-	{F_1PageDown,			L"1PageDown",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //１ページダウン	//Oct. 10, 2000 JEPRO 従来のページダウンを半ページダウンと名称変更し１ページダウンを追加
-	{F_GOFILETOP,			L"GoFileTop",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ファイルの先頭に移動
-	{F_GOFILEEND,			L"GoFileEnd",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ファイルの最後に移動
-	{F_CURLINECENTER,		L"CurLineCenter",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //カーソル行をウィンドウ中央へ
-	{F_CURLINETOP,			L"CurLineTop",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //カーソル行をウィンドウ上部へ
-	{F_CURLINEBOTTOM,		L"CurLineBottom",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //カーソル行をウィンドウ下部へ
-	{F_JUMPHIST_PREV,		L"MoveHistPrev",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //移動履歴: 前へ
-	{F_JUMPHIST_NEXT,		L"MoveHistNext",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //移動履歴: 次へ
-	{F_JUMPHIST_SET,		L"MoveHistSet",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //現在位置を移動履歴に登録
-	{F_WndScrollDown,		L"F_WndScrollDown",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //テキストを１行下へスクロール	// 2001/06/20 asa-o
-	{F_WndScrollUp,			L"F_WndScrollUp",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //テキストを１行上へスクロール	// 2001/06/20 asa-o
-	{F_GONEXTPARAGRAPH,		L"GoNextParagraph",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //次の段落へ移動
-	{F_GOPREVPARAGRAPH,		L"GoPrevParagraph",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //前の段落へ移動
-	{F_MODIFYLINE_NEXT,		L"GoModifyLineNext",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //次の変更行へ移動
-	{F_MODIFYLINE_PREV,		L"GoModifyLinePrev",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //前の変更行へ移動
-	{F_MOVECURSOR,			L"MoveCursor",		{VT_I4,    VT_I4,    VT_I4,    VT_EMPTY},	VT_EMPTY,	nullptr}, //カーソル移動
-	{F_MOVECURSORLAYOUT,	L"MoveCursorLayout",	{VT_I4,    VT_I4,    VT_I4,    VT_EMPTY},	VT_EMPTY,	nullptr}, //カーソル移動(レイアウト単位)
-	{F_WHEELUP,				L"WheelUp",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ホイールアップ
-	{F_WHEELDOWN,			L"WheelDown",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ホイールダウン
-	{F_WHEELLEFT,			L"WheelLeft",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ホイール左
-	{F_WHEELRIGHT,			L"WheelRight",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ホイール右
-	{F_WHEELPAGEUP,			L"WheelPageUp",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ホイールページアップ
-	{F_WHEELPAGEDOWN,		L"WheelPageDown",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ホイールページダウン
-	{F_WHEELPAGELEFT,		L"WheelPageLeft",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ホイールページ左
-	{F_WHEELPAGERIGHT,		L"WheelPageRight",	{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ホイールページ右
+	{F_UP,							L"Up",							{},			VT_EMPTY,	nullptr}, //カーソル上移動
+	{F_DOWN,						L"Down",						{},			VT_EMPTY,	nullptr}, //カーソル下移動
+	{F_LEFT,						L"Left",						{},			VT_EMPTY,	nullptr}, //カーソル左移動
+	{F_RIGHT,						L"Right",						{},			VT_EMPTY,	nullptr}, //カーソル右移動
+	{F_UP2,							L"Up2",							{},			VT_EMPTY,	nullptr}, //カーソル上移動(２行ごと)
+	{F_DOWN2,						L"Down2",						{},			VT_EMPTY,	nullptr}, //カーソル下移動(２行ごと)
+	{F_WORDLEFT,					L"WordLeft",					{},			VT_EMPTY,	nullptr}, //単語の左端に移動
+	{F_WORDRIGHT,					L"WordRight",					{},			VT_EMPTY,	nullptr}, //単語の右端に移動
+	{F_GOLINETOP,					L"GoLineTop",					{VT_I4},	VT_EMPTY,	nullptr}, //行頭に移動(折り返し単位/改行単位)
+	{F_GOLINEEND,					L"GoLineEnd",					{VT_I4},	VT_EMPTY,	nullptr}, //行末に移動(折り返し単位)
+	{F_HalfPageUp,					L"HalfPageUp",					{VT_I4},	VT_EMPTY,	nullptr}, //半ページアップ	//Oct. 6, 2000 JEPRO 名称をPC-AT互換機系に変更(ROLL→PAGE) //Oct. 10, 2000 JEPRO 名称変更
+	{F_HalfPageDown,				L"HalfPageDown",				{VT_I4},	VT_EMPTY,	nullptr}, //半ページダウン	//Oct. 6, 2000 JEPRO 名称をPC-AT互換機系に変更(ROLL→PAGE) //Oct. 10, 2000 JEPRO 名称変更
+	{F_1PageUp,						L"PageUp",						{VT_I4},	VT_EMPTY,	nullptr}, //１ページアップ	//Oct. 10, 2000 JEPRO 従来のページアップを半ページアップと名称変更し１ページアップを追加
+	{F_1PageUp,						L"1PageUp",						{VT_I4},	VT_EMPTY,	nullptr}, //１ページアップ	//Oct. 10, 2000 JEPRO 従来のページアップを半ページアップと名称変更し１ページアップを追加
+	{F_1PageDown,					L"PageDown",					{VT_I4},	VT_EMPTY,	nullptr}, //１ページダウン	//Oct. 10, 2000 JEPRO 従来のページダウンを半ページダウンと名称変更し１ページダウンを追加
+	{F_1PageDown,					L"1PageDown",					{VT_I4},	VT_EMPTY,	nullptr}, //１ページダウン	//Oct. 10, 2000 JEPRO 従来のページダウンを半ページダウンと名称変更し１ページダウンを追加
+	{F_GOFILETOP,					L"GoFileTop",					{},			VT_EMPTY,	nullptr}, //ファイルの先頭に移動
+	{F_GOFILEEND,					L"GoFileEnd",					{},			VT_EMPTY,	nullptr}, //ファイルの最後に移動
+	{F_CURLINECENTER,				L"CurLineCenter",				{},			VT_EMPTY,	nullptr}, //カーソル行をウィンドウ中央へ
+	{F_CURLINETOP,					L"CurLineTop",					{},			VT_EMPTY,	nullptr}, //カーソル行をウィンドウ上部へ
+	{F_CURLINEBOTTOM,				L"CurLineBottom",				{},			VT_EMPTY,	nullptr}, //カーソル行をウィンドウ下部へ
+	{F_JUMPHIST_PREV,				L"MoveHistPrev",				{},			VT_EMPTY,	nullptr}, //移動履歴: 前へ
+	{F_JUMPHIST_NEXT,				L"MoveHistNext",				{},			VT_EMPTY,	nullptr}, //移動履歴: 次へ
+	{F_JUMPHIST_SET,				L"MoveHistSet",					{},			VT_EMPTY,	nullptr}, //現在位置を移動履歴に登録
+	{F_WndScrollDown,				L"F_WndScrollDown",				{},			VT_EMPTY,	nullptr}, //テキストを１行下へスクロール	// 2001/06/20 asa-o
+	{F_WndScrollUp,					L"F_WndScrollUp",				{},			VT_EMPTY,	nullptr}, //テキストを１行上へスクロール	// 2001/06/20 asa-o
+	{F_GONEXTPARAGRAPH,				L"GoNextParagraph",				{},			VT_EMPTY,	nullptr}, //次の段落へ移動
+	{F_GOPREVPARAGRAPH,				L"GoPrevParagraph",				{},			VT_EMPTY,	nullptr}, //前の段落へ移動
+	{F_MODIFYLINE_NEXT,				L"GoModifyLineNext",			{},			VT_EMPTY,	nullptr}, //次の変更行へ移動
+	{F_MODIFYLINE_PREV,				L"GoModifyLinePrev",			{},			VT_EMPTY,	nullptr}, //前の変更行へ移動
+	{F_MOVECURSOR,					L"MoveCursor",					{VT_I4,    VT_I4,    VT_I4},	VT_EMPTY,	nullptr}, //カーソル移動
+	{F_MOVECURSORLAYOUT,			L"MoveCursorLayout",			{VT_I4,    VT_I4,    VT_I4},	VT_EMPTY,	nullptr}, //カーソル移動(レイアウト単位)
+	{F_WHEELUP,						L"WheelUp",						{VT_I4},	VT_EMPTY,	nullptr}, //ホイールアップ
+	{F_WHEELDOWN,					L"WheelDown",					{VT_I4},	VT_EMPTY,	nullptr}, //ホイールダウン
+	{F_WHEELLEFT,					L"WheelLeft",					{VT_I4},	VT_EMPTY,	nullptr}, //ホイール左
+	{F_WHEELRIGHT,					L"WheelRight",					{VT_I4},	VT_EMPTY,	nullptr}, //ホイール右
+	{F_WHEELPAGEUP,					L"WheelPageUp",					{VT_I4},	VT_EMPTY,	nullptr}, //ホイールページアップ
+	{F_WHEELPAGEDOWN,				L"WheelPageDown",				{VT_I4},	VT_EMPTY,	nullptr}, //ホイールページダウン
+	{F_WHEELPAGELEFT,				L"WheelPageLeft",				{VT_I4},	VT_EMPTY,	nullptr}, //ホイールページ左
+	{F_WHEELPAGERIGHT,				L"WheelPageRight",				{VT_I4},	VT_EMPTY,	nullptr}, //ホイールページ右
 
 	/* 選択系 */	//Oct. 15, 2000 JEPRO 「カーソル移動系」が多くなったので「選択系」として独立化(サブメニュー化は構造上できないので)
-	{F_SELECTWORD,			L"SelectWord",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //現在位置の単語選択
-	{F_SELECTALL,			L"SelectAll",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //すべて選択
-	{F_SELECTLINE,			L"SelectLine",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //1行選択	// 2007.10.13 nasukoji
-	{F_BEGIN_SEL,			L"BeginSelect",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //範囲選択開始 Mar. 5, 2001 genta 名称修正
-	{F_UP_SEL,				L"Up_Sel",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)カーソル上移動
-	{F_DOWN_SEL,			L"Down_Sel",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)カーソル下移動
-	{F_LEFT_SEL,			L"Left_Sel",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)カーソル左移動
-	{F_RIGHT_SEL,			L"Right_Sel",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)カーソル右移動
-	{F_UP2_SEL,				L"Up2_Sel",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)カーソル上移動(２行ごと)
-	{F_DOWN2_SEL,			L"Down2_Sel",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)カーソル下移動(２行ごと)
-	{F_WORDLEFT_SEL,		L"WordLeft_Sel",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)単語の左端に移動
-	{F_WORDRIGHT_SEL,		L"WordRight_Sel",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)単語の右端に移動
-	{F_GOLINETOP_SEL,		L"GoLineTop_Sel",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)行頭に移動(折り返し単位/改行単位)
-	{F_GOLINEEND_SEL,		L"GoLineEnd_Sel",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)行末に移動(折り返し単位)
-	{F_HalfPageUp_Sel,		L"HalfPageUp_Sel",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)半ページアップ	//Oct. 6, 2000 JEPRO 名称をPC-AT互換機系に変更(ROLL→PAGE) //Oct. 10, 2000 JEPRO 名称変更
-	{F_HalfPageDown_Sel,	L"HalfPageDown_Sel",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)半ページダウン	//Oct. 6, 2000 JEPRO 名称をPC-AT互換機系に変更(ROLL→PAGE) //Oct. 10, 2000 JEPRO 名称変更
-	{F_1PageUp_Sel,			L"PageUp_Sel",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)１ページアップ	//Oct. 10, 2000 JEPRO 従来のページアップを半ページアップと名称変更し１ページアップを追加
-	{F_1PageUp_Sel,			L"1PageUp_Sel",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)１ページアップ	//Oct. 10, 2000 JEPRO 従来のページアップを半ページアップと名称変更し１ページアップを追加
-	{F_1PageDown_Sel,		L"PageDown_Sel",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)１ページダウン	//Oct. 10, 2000 JEPRO 従来のページダウンを半ページダウンと名称変更し１ページダウンを追加
-	{F_1PageDown_Sel,		L"1PageDown_Sel",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)１ページダウン	//Oct. 10, 2000 JEPRO 従来のページダウンを半ページダウンと名称変更し１ページダウンを追加
-	{F_GOFILETOP_SEL,		L"GoFileTop_Sel",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)ファイルの先頭に移動
-	{F_GOFILEEND_SEL,		L"GoFileEnd_Sel",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)ファイルの最後に移動
-	{F_GONEXTPARAGRAPH_SEL,	L"GoNextParagraph_Sel",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)次の段落へ移動
-	{F_GOPREVPARAGRAPH_SEL,	L"GoPrevParagraph_Sel",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)前の段落へ移動
-	{F_MODIFYLINE_NEXT_SEL,	L"GoModifyLineNext_Sel",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)次の変更行へ移動
-	{F_MODIFYLINE_PREV_SEL,	L"GoModifyLinePrev_Sel",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(範囲選択)前の変更行へ移動
+	{F_SELECTWORD,					L"SelectWord",					{},			VT_EMPTY,	nullptr}, //現在位置の単語選択
+	{F_SELECTALL,					L"SelectAll",					{},			VT_EMPTY,	nullptr}, //すべて選択
+	{F_SELECTLINE,					L"SelectLine",					{VT_I4},	VT_EMPTY,	nullptr}, //1行選択	// 2007.10.13 nasukoji
+	{F_BEGIN_SEL,					L"BeginSelect",					{},			VT_EMPTY,	nullptr}, //範囲選択開始 Mar. 5, 2001 genta 名称修正
+	{F_UP_SEL,						L"Up_Sel",						{},			VT_EMPTY,	nullptr}, //(範囲選択)カーソル上移動
+	{F_DOWN_SEL,					L"Down_Sel",					{},			VT_EMPTY,	nullptr}, //(範囲選択)カーソル下移動
+	{F_LEFT_SEL,					L"Left_Sel",					{},			VT_EMPTY,	nullptr}, //(範囲選択)カーソル左移動
+	{F_RIGHT_SEL,					L"Right_Sel",					{},			VT_EMPTY,	nullptr}, //(範囲選択)カーソル右移動
+	{F_UP2_SEL,						L"Up2_Sel",						{},			VT_EMPTY,	nullptr}, //(範囲選択)カーソル上移動(２行ごと)
+	{F_DOWN2_SEL,					L"Down2_Sel",					{},			VT_EMPTY,	nullptr}, //(範囲選択)カーソル下移動(２行ごと)
+	{F_WORDLEFT_SEL,				L"WordLeft_Sel",				{},			VT_EMPTY,	nullptr}, //(範囲選択)単語の左端に移動
+	{F_WORDRIGHT_SEL,				L"WordRight_Sel",				{},			VT_EMPTY,	nullptr}, //(範囲選択)単語の右端に移動
+	{F_GOLINETOP_SEL,				L"GoLineTop_Sel",				{VT_I4},	VT_EMPTY,	nullptr}, //(範囲選択)行頭に移動(折り返し単位/改行単位)
+	{F_GOLINEEND_SEL,				L"GoLineEnd_Sel",				{VT_I4},	VT_EMPTY,	nullptr}, //(範囲選択)行末に移動(折り返し単位)
+	{F_HalfPageUp_Sel,				L"HalfPageUp_Sel",				{VT_I4},	VT_EMPTY,	nullptr}, //(範囲選択)半ページアップ	//Oct. 6, 2000 JEPRO 名称をPC-AT互換機系に変更(ROLL→PAGE) //Oct. 10, 2000 JEPRO 名称変更
+	{F_HalfPageDown_Sel,			L"HalfPageDown_Sel",			{VT_I4},	VT_EMPTY,	nullptr}, //(範囲選択)半ページダウン	//Oct. 6, 2000 JEPRO 名称をPC-AT互換機系に変更(ROLL→PAGE) //Oct. 10, 2000 JEPRO 名称変更
+	{F_1PageUp_Sel,					L"PageUp_Sel",					{VT_I4},	VT_EMPTY,	nullptr}, //(範囲選択)１ページアップ	//Oct. 10, 2000 JEPRO 従来のページアップを半ページアップと名称変更し１ページアップを追加
+	{F_1PageUp_Sel,					L"1PageUp_Sel",					{VT_I4},	VT_EMPTY,	nullptr}, //(範囲選択)１ページアップ	//Oct. 10, 2000 JEPRO 従来のページアップを半ページアップと名称変更し１ページアップを追加
+	{F_1PageDown_Sel,				L"PageDown_Sel",				{VT_I4},	VT_EMPTY,	nullptr}, //(範囲選択)１ページダウン	//Oct. 10, 2000 JEPRO 従来のページダウンを半ページダウンと名称変更し１ページダウンを追加
+	{F_1PageDown_Sel,				L"1PageDown_Sel",				{VT_I4},	VT_EMPTY,	nullptr}, //(範囲選択)１ページダウン	//Oct. 10, 2000 JEPRO 従来のページダウンを半ページダウンと名称変更し１ページダウンを追加
+	{F_GOFILETOP_SEL,				L"GoFileTop_Sel",				{},			VT_EMPTY,	nullptr}, //(範囲選択)ファイルの先頭に移動
+	{F_GOFILEEND_SEL,				L"GoFileEnd_Sel",				{},			VT_EMPTY,	nullptr}, //(範囲選択)ファイルの最後に移動
+	{F_GONEXTPARAGRAPH_SEL,			L"GoNextParagraph_Sel",			{},			VT_EMPTY,	nullptr}, //(範囲選択)次の段落へ移動
+	{F_GOPREVPARAGRAPH_SEL,			L"GoPrevParagraph_Sel",			{},			VT_EMPTY,	nullptr}, //(範囲選択)前の段落へ移動
+	{F_MODIFYLINE_NEXT_SEL,			L"GoModifyLineNext_Sel",		{},			VT_EMPTY,	nullptr}, //(範囲選択)次の変更行へ移動
+	{F_MODIFYLINE_PREV_SEL,			L"GoModifyLinePrev_Sel",		{},			VT_EMPTY,	nullptr}, //(範囲選択)前の変更行へ移動
 
 	/* 矩形選択系 */	//Oct. 17, 2000 JEPRO (矩形選択)が新設され次第ここにおく
-	{F_BEGIN_BOX,			L"BeginBoxSelect",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //矩形範囲選択開始
-	{F_UP_BOX,				L"Up_BoxSel",				{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)カーソル上移動
-	{F_DOWN_BOX,			L"Down_BoxSel",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)カーソル下移動
-	{F_LEFT_BOX,			L"Left_BoxSel",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)カーソル左移動
-	{F_RIGHT_BOX,			L"Right_BoxSel",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)カーソル右移動
-	{F_UP2_BOX,				L"Up2_BoxSel",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)カーソル上移動(２行ごと)
-	{F_DOWN2_BOX,			L"Down2_BoxSel",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)カーソル下移動(２行ごと)
-	{F_WORDLEFT_BOX,		L"WordLeft_BoxSel",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)単語の左端に移動
-	{F_WORDRIGHT_BOX,		L"WordRight_BoxSel",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)単語の右端に移動
-	{F_GOLOGICALLINETOP_BOX,L"GoLogicalLineTop_BoxSel",{VT_I4,   VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)行頭に移動(改行単位)
-	{F_GOLINETOP_BOX,		L"GoLineTop_BoxSel",		{VT_I4,    VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)行頭に移動(折り返し単位/改行単位)
-	{F_GOLINEEND_BOX,		L"GoLineEnd_BoxSel",		{VT_I4,    VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)行末に移動(折り返し単位)
-	{F_HalfPageUp_BOX,		L"HalfPageUp_BoxSel",		{VT_I4,    VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)半ページアップ
-	{F_HalfPageDown_BOX,	L"HalfPageDown_BoxSel",	{VT_I4,    VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)半ページダウン
-	{F_1PageUp_BOX,			L"PageUp_BoxSel",			{VT_I4,    VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)１ページアップ
-	{F_1PageUp_BOX,			L"1PageUp_BoxSel",		{VT_I4,    VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)１ページアップ
-	{F_1PageDown_BOX,		L"PageDown_BoxSel",		{VT_I4,    VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)１ページダウン
-	{F_1PageDown_BOX,		L"1PageDown_BoxSel",		{VT_I4,    VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)１ページダウン
-	{F_GOFILETOP_BOX,		L"GoFileTop_BoxSel",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)ファイルの先頭に移動
-	{F_GOFILEEND_BOX,		L"GoFileEnd_BoxSel",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //(矩形選択)ファイルの最後に移動
+	{F_BEGIN_BOX,					L"BeginBoxSelect",				{},			VT_EMPTY,	nullptr}, //矩形範囲選択開始
+	{F_UP_BOX,						L"Up_BoxSel",					{VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)カーソル上移動
+	{F_DOWN_BOX,					L"Down_BoxSel",					{VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)カーソル下移動
+	{F_LEFT_BOX,					L"Left_BoxSel",					{VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)カーソル左移動
+	{F_RIGHT_BOX,					L"Right_BoxSel",				{VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)カーソル右移動
+	{F_UP2_BOX,						L"Up2_BoxSel",					{VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)カーソル上移動(２行ごと)
+	{F_DOWN2_BOX,					L"Down2_BoxSel",				{VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)カーソル下移動(２行ごと)
+	{F_WORDLEFT_BOX,				L"WordLeft_BoxSel",				{VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)単語の左端に移動
+	{F_WORDRIGHT_BOX,				L"WordRight_BoxSel",			{VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)単語の右端に移動
+	{F_GOLOGICALLINETOP_BOX,		L"GoLogicalLineTop_BoxSel",		{VT_I4,   VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)行頭に移動(改行単位)
+	{F_GOLINETOP_BOX,				L"GoLineTop_BoxSel",			{VT_I4,    VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)行頭に移動(折り返し単位/改行単位)
+	{F_GOLINEEND_BOX,				L"GoLineEnd_BoxSel",			{VT_I4,    VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)行末に移動(折り返し単位)
+	{F_HalfPageUp_BOX,				L"HalfPageUp_BoxSel",			{VT_I4,    VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)半ページアップ
+	{F_HalfPageDown_BOX,			L"HalfPageDown_BoxSel",			{VT_I4,    VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)半ページダウン
+	{F_1PageUp_BOX,					L"PageUp_BoxSel",				{VT_I4,    VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)１ページアップ
+	{F_1PageUp_BOX,					L"1PageUp_BoxSel",				{VT_I4,    VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)１ページアップ
+	{F_1PageDown_BOX,				L"PageDown_BoxSel",				{VT_I4,    VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)１ページダウン
+	{F_1PageDown_BOX,				L"1PageDown_BoxSel",			{VT_I4,    VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)１ページダウン
+	{F_GOFILETOP_BOX,				L"GoFileTop_BoxSel",			{VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)ファイルの先頭に移動
+	{F_GOFILEEND_BOX,				L"GoFileEnd_BoxSel",			{VT_I4},	VT_EMPTY,	nullptr}, //(矩形選択)ファイルの最後に移動
 
 	/* クリップボード系 */
-	{F_CUT,						L"Cut",						{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //切り取り(選択範囲をクリップボードにコピーして削除)
-	{F_COPY,					L"Copy",						{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //コピー(選択範囲をクリップボードにコピー)
-	{F_PASTE,					L"Paste",						{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //貼り付け(クリップボードから貼り付け)
-	{F_COPY_ADDCRLF,			L"CopyAddCRLF",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //折り返し位置に改行をつけてコピー
-	{F_COPY_CRLF,				L"CopyCRLF",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //CRLF改行でコピー(選択範囲を改行コード=CRLFでコピー)
-	{F_PASTEBOX,				L"PasteBox",					{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //矩形貼り付け(クリップボードから矩形貼り付け)
-	{F_INSBOXTEXT,				L"InsBoxText",				{VT_BSTR,  VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, // 矩形テキスト挿入
-	{F_INSTEXT_W,				L"InsText",					{VT_BSTR,  VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, // テキストを貼り付け
-	{F_ADDTAIL_W,				L"AddTail",					{VT_BSTR,  VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, // 最後にテキストを追加
-	{F_COPYLINES,				L"CopyLines",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //選択範囲内全行コピー
-	{F_COPYLINESASPASSAGE,		L"CopyLinesAsPassage",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //選択範囲内全行引用符付きコピー
-	{F_COPYLINESWITHLINENUMBER,	L"CopyLinesWithLineNumber",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //選択範囲内全行行番号付きコピー
-	{F_COPY_COLOR_HTML,			L"CopyColorHtml",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //選択範囲内色付きHTMLコピー
-	{F_COPY_COLOR_HTML_LINENUMBER,	L"CopyColorHtmlWithLineNumber",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //選択範囲内行番号色付きHTMLコピー
-	{F_COPYPATH,				L"CopyPath",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //このファイルのパス名をクリップボードにコピー
-	{F_COPYDIRPATH,				L"CopyDirPath",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //このファイルのフォルダー名をクリップボードにコピー
-	{F_COPYFNAME,				L"CopyFilename",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //このファイル名をクリップボードにコピー // 2002/2/3 aroka
-	{F_COPYTAG,					L"CopyTag",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //このファイルのパス名とカーソル位置をコピー	//Sept. 15, 2000 jepro 上と同じ説明になっていたのを修正
-	{F_CREATEKEYBINDLIST,		L"CopyKeyBindList",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //キー割り当て一覧をコピー	//Sept. 15, 2000 JEPRO 追加 //Dec. 25, 2000 復活
+	{F_CUT,							L"Cut",							{},			VT_EMPTY,	nullptr}, //切り取り(選択範囲をクリップボードにコピーして削除)
+	{F_COPY,						L"Copy",						{},			VT_EMPTY,	nullptr}, //コピー(選択範囲をクリップボードにコピー)
+	{F_PASTE,						L"Paste",						{VT_I4},	VT_EMPTY,	nullptr}, //貼り付け(クリップボードから貼り付け)
+	{F_COPY_ADDCRLF,				L"CopyAddCRLF",					{},			VT_EMPTY,	nullptr}, //折り返し位置に改行をつけてコピー
+	{F_COPY_CRLF,					L"CopyCRLF",					{},			VT_EMPTY,	nullptr}, //CRLF改行でコピー(選択範囲を改行コード=CRLFでコピー)
+	{F_PASTEBOX,					L"PasteBox",					{VT_I4},	VT_EMPTY,	nullptr}, //矩形貼り付け(クリップボードから矩形貼り付け)
+	{F_INSBOXTEXT,					L"InsBoxText",					{VT_BSTR},	VT_EMPTY,	nullptr}, // 矩形テキスト挿入
+	{F_INSTEXT_W,					L"InsText",						{VT_BSTR},	VT_EMPTY,	nullptr}, // テキストを貼り付け
+	{F_ADDTAIL_W,					L"AddTail",						{VT_BSTR},	VT_EMPTY,	nullptr}, // 最後にテキストを追加
+	{F_COPYLINES,					L"CopyLines",					{},			VT_EMPTY,	nullptr}, //選択範囲内全行コピー
+	{F_COPYLINESASPASSAGE,			L"CopyLinesAsPassage",			{},			VT_EMPTY,	nullptr}, //選択範囲内全行引用符付きコピー
+	{F_COPYLINESWITHLINENUMBER,		L"CopyLinesWithLineNumber",		{},			VT_EMPTY,	nullptr}, //選択範囲内全行行番号付きコピー
+	{F_COPY_COLOR_HTML,				L"CopyColorHtml",				{},			VT_EMPTY,	nullptr}, //選択範囲内色付きHTMLコピー
+	{F_COPY_COLOR_HTML_LINENUMBER,	L"CopyColorHtmlWithLineNumber",	{},			VT_EMPTY,	nullptr}, //選択範囲内行番号色付きHTMLコピー
+	{F_COPYPATH,					L"CopyPath",					{},			VT_EMPTY,	nullptr}, //このファイルのパス名をクリップボードにコピー
+	{F_COPYDIRPATH,					L"CopyDirPath",					{},			VT_EMPTY,	nullptr}, //このファイルのフォルダー名をクリップボードにコピー
+	{F_COPYFNAME,					L"CopyFilename",				{},			VT_EMPTY,	nullptr}, //このファイル名をクリップボードにコピー // 2002/2/3 aroka
+	{F_COPYTAG,						L"CopyTag",						{},			VT_EMPTY,	nullptr}, //このファイルのパス名とカーソル位置をコピー	//Sept. 15, 2000 jepro 上と同じ説明になっていたのを修正
+	{F_CREATEKEYBINDLIST,			L"CopyKeyBindList",				{},			VT_EMPTY,	nullptr}, //キー割り当て一覧をコピー	//Sept. 15, 2000 JEPRO 追加 //Dec. 25, 2000 復活
 
 	/* 挿入系 */
-	{F_INS_DATE,				L"InsertDate",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, // 日付挿入
-	{F_INS_TIME,				L"InsertTime",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, // 時刻挿入
-	{F_CTRL_CODE_DIALOG,		L"CtrlCodeDialog",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //コントロールコードの入力(ダイアログ)	//@@@ 2002.06.02 MIK
-	{F_CTRL_CODE,				L"CtrlCode",				{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //コントロールコードの入力 2013.12.12
-	{F_INS_FILE_USED_RECENTLY,	L"InsertFileUsedRecently",{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, // 最近使ったファイル挿入
-	{F_INS_FOLDER_USED_RECENTLY,L"InsertFolderUsedRecently",{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, // 最近使ったフォルダー挿入
+	{F_INS_DATE,					L"InsertDate",					{},			VT_EMPTY,	nullptr}, // 日付挿入
+	{F_INS_TIME,					L"InsertTime",					{},			VT_EMPTY,	nullptr}, // 時刻挿入
+	{F_CTRL_CODE_DIALOG,			L"CtrlCodeDialog",				{},			VT_EMPTY,	nullptr}, //コントロールコードの入力(ダイアログ)	//@@@ 2002.06.02 MIK
+	{F_CTRL_CODE,					L"CtrlCode",					{VT_I4},	VT_EMPTY,	nullptr}, //コントロールコードの入力 2013.12.12
+	{F_INS_FILE_USED_RECENTLY,		L"InsertFileUsedRecently",		{},			VT_EMPTY,	nullptr}, // 最近使ったファイル挿入
+	{F_INS_FOLDER_USED_RECENTLY,	L"InsertFolderUsedRecently",	{},			VT_EMPTY,	nullptr}, // 最近使ったフォルダー挿入
 
 	/* 変換系 */
-	{F_TOLOWER,		 			L"ToLower",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //小文字
-	{F_TOUPPER,		 			L"ToUpper",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //大文字
-	{F_TOHANKAKU,		 		L"ToHankaku",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 全角→半角 */
-	{F_TOHANKATA,		 		L"ToHankata",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 全角カタカナ→半角カタカナ */	//Aug. 29, 2002 ai
-	{F_TOZENEI,		 			L"ToZenEi",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 半角英数→全角英数 */			//July. 30, 2001 Misaka
-	{F_TOHANEI,		 			L"ToHanEi",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 全角英数→半角英数 */
-	{F_TOZENKAKUKATA,	 		L"ToZenKata",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 半角＋全ひら→全角・カタカナ */	//Sept. 17, 2000 jepro 説明を「半角→全角カタカナ」から変更
-	{F_TOZENKAKUHIRA,	 		L"ToZenHira",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 半角＋全カタ→全角・ひらがな */	//Sept. 17, 2000 jepro 説明を「半角→全角ひらがな」から変更
-	{F_HANKATATOZENKATA,	L"HanKataToZenKata",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 半角カタカナ→全角カタカナ */
-	{F_HANKATATOZENHIRA,	L"HanKataToZenHira",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 半角カタカナ→全角ひらがな */
-	{F_TABTOSPACE,				L"TABToSPACE",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* TAB→空白 */
-	{F_SPACETOTAB,				L"SPACEToTAB",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 空白→TAB */ //---- Stonee, 2001/05/27
-	{F_CODECNV_AUTO2SJIS,		L"AutoToSJIS",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 自動判別→SJISコード変換 */
-	{F_CODECNV_EMAIL,			L"JIStoSJIS",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //E-Mail(JIS→SJIS)コード変換
-	{F_CODECNV_EUC2SJIS,		L"EUCtoSJIS",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //EUC→SJISコード変換
-	{F_CODECNV_UNICODE2SJIS,	L"CodeCnvUNICODEtoSJIS",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //Unicode→SJISコード変換
-	{F_CODECNV_UNICODEBE2SJIS,	L"CodeCnvUNICODEBEtoSJIS",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, // UnicodeBE→SJISコード変換
-	{F_CODECNV_UTF82SJIS,		L"UTF8toSJIS",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* UTF-8→SJISコード変換 */
-	{F_CODECNV_UTF72SJIS,		L"UTF7toSJIS",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* UTF-7→SJISコード変換 */
-	{F_CODECNV_SJIS2JIS,		L"SJIStoJIS",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* SJIS→JISコード変換 */
-	{F_CODECNV_SJIS2EUC,		L"SJIStoEUC",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* SJIS→EUCコード変換 */
-	{F_CODECNV_SJIS2UTF8,		L"SJIStoUTF8",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* SJIS→UTF-8コード変換 */
-	{F_CODECNV_SJIS2UTF7,		L"SJIStoUTF7",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* SJIS→UTF-7コード変換 */
-	{F_BASE64DECODE,	 		L"Base64Decode",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //Base64デコードして保存
-	{F_UUDECODE,		 		L"Uudecode",					{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //uudecodeして保存	//Oct. 17, 2000 jepro 説明を「選択部分をUUENCODEデコード」から変更
+	{F_TOLOWER,		 				L"ToLower",						{},			VT_EMPTY,	nullptr}, //小文字
+	{F_TOUPPER,		 				L"ToUpper",						{},			VT_EMPTY,	nullptr}, //大文字
+	{F_TOHANKAKU,		 			L"ToHankaku",					{},			VT_EMPTY,	nullptr}, /* 全角→半角 */
+	{F_TOHANKATA,		 			L"ToHankata",					{},			VT_EMPTY,	nullptr}, /* 全角カタカナ→半角カタカナ */	//Aug. 29, 2002 ai
+	{F_TOZENEI,		 				L"ToZenEi",						{},			VT_EMPTY,	nullptr}, /* 半角英数→全角英数 */			//July. 30, 2001 Misaka
+	{F_TOHANEI,		 				L"ToHanEi",						{},			VT_EMPTY,	nullptr}, /* 全角英数→半角英数 */
+	{F_TOZENKAKUKATA,	 			L"ToZenKata",					{},			VT_EMPTY,	nullptr}, /* 半角＋全ひら→全角・カタカナ */	//Sept. 17, 2000 jepro 説明を「半角→全角カタカナ」から変更
+	{F_TOZENKAKUHIRA,	 			L"ToZenHira",					{},			VT_EMPTY,	nullptr}, /* 半角＋全カタ→全角・ひらがな */	//Sept. 17, 2000 jepro 説明を「半角→全角ひらがな」から変更
+	{F_HANKATATOZENKATA,			L"HanKataToZenKata",			{},			VT_EMPTY,	nullptr}, /* 半角カタカナ→全角カタカナ */
+	{F_HANKATATOZENHIRA,			L"HanKataToZenHira",			{},			VT_EMPTY,	nullptr}, /* 半角カタカナ→全角ひらがな */
+	{F_TABTOSPACE,					L"TABToSPACE",					{},			VT_EMPTY,	nullptr}, /* TAB→空白 */
+	{F_SPACETOTAB,					L"SPACEToTAB",					{},			VT_EMPTY,	nullptr}, /* 空白→TAB */ //---- Stonee, 2001/05/27
+	{F_CODECNV_AUTO2SJIS,			L"AutoToSJIS",					{},			VT_EMPTY,	nullptr}, /* 自動判別→SJISコード変換 */
+	{F_CODECNV_EMAIL,				L"JIStoSJIS",					{},			VT_EMPTY,	nullptr}, //E-Mail(JIS→SJIS)コード変換
+	{F_CODECNV_EUC2SJIS,			L"EUCtoSJIS",					{},			VT_EMPTY,	nullptr}, //EUC→SJISコード変換
+	{F_CODECNV_UNICODE2SJIS,		L"CodeCnvUNICODEtoSJIS",		{},			VT_EMPTY,	nullptr}, //Unicode→SJISコード変換
+	{F_CODECNV_UNICODEBE2SJIS,		L"CodeCnvUNICODEBEtoSJIS",		{},			VT_EMPTY,	nullptr}, // UnicodeBE→SJISコード変換
+	{F_CODECNV_UTF82SJIS,			L"UTF8toSJIS",					{},			VT_EMPTY,	nullptr}, /* UTF-8→SJISコード変換 */
+	{F_CODECNV_UTF72SJIS,			L"UTF7toSJIS",					{},			VT_EMPTY,	nullptr}, /* UTF-7→SJISコード変換 */
+	{F_CODECNV_SJIS2JIS,			L"SJIStoJIS",					{},			VT_EMPTY,	nullptr}, /* SJIS→JISコード変換 */
+	{F_CODECNV_SJIS2EUC,			L"SJIStoEUC",					{},			VT_EMPTY,	nullptr}, /* SJIS→EUCコード変換 */
+	{F_CODECNV_SJIS2UTF8,			L"SJIStoUTF8",					{},			VT_EMPTY,	nullptr}, /* SJIS→UTF-8コード変換 */
+	{F_CODECNV_SJIS2UTF7,			L"SJIStoUTF7",					{},			VT_EMPTY,	nullptr}, /* SJIS→UTF-7コード変換 */
+	{F_BASE64DECODE,	 			L"Base64Decode",				{},			VT_EMPTY,	nullptr}, //Base64デコードして保存
+	{F_UUDECODE,		 			L"Uudecode",					{},			VT_EMPTY,	nullptr}, //uudecodeして保存	//Oct. 17, 2000 jepro 説明を「選択部分をUUENCODEデコード」から変更
 
 	/* 検索系 */
-	{F_SEARCH_DIALOG,			L"SearchDialog",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //検索(単語検索ダイアログ)
-	{F_SEARCH_NEXT,				L"SearchNext",		{VT_BSTR,  VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //次を検索
-	{F_SEARCH_PREV,				L"SearchPrev",		{VT_BSTR,  VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //前を検索
-	{F_REPLACE_DIALOG,			L"ReplaceDialog",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //置換(置換ダイアログ)
-	{F_REPLACE,					L"Replace",			{VT_BSTR,  VT_BSTR,  VT_I4,    VT_EMPTY},	VT_EMPTY,	nullptr}, //置換(実行)
-	{F_REPLACE_ALL,				L"ReplaceAll",		{VT_BSTR,  VT_BSTR,  VT_I4,    VT_EMPTY},	VT_EMPTY,	nullptr}, //すべて置換(実行)
-	{F_SEARCH_CLEARMARK,		L"SearchClearMark",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //検索マークのクリア
-	{F_JUMP_SRCHSTARTPOS,		L"SearchStartPos",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //検索開始位置へ戻る			// 02/06/26 ai
-	{F_GREP,					L"Grep",			{VT_BSTR,  VT_BSTR,  VT_BSTR,  VT_I4,   VT_I4 },		VT_EMPTY }, //Grep
-	{F_GREP_REPLACE,			L"GrepReplace",		{VT_BSTR,  VT_BSTR,  VT_BSTR,  VT_BSTR, VT_I4, VT_I4 },	VT_EMPTY }, //Grep置換
-	{F_JUMP,					L"Jump",				{VT_I4,    VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //指定行ヘジャンプ
-	{F_OUTLINE,					L"Outline",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //アウトライン解析
-	{F_TAGJUMP,					L"TagJump",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //タグジャンプ機能
-	{F_TAGJUMPBACK,				L"TagJumpBack",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //タグジャンプバック機能
-	{F_TAGS_MAKE,				L"TagMake",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //タグファイルの作成	//@@@ 2003.04.13 MIK
-	{F_DIRECT_TAGJUMP,			L"DirectTagJump",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ダイレクトタグジャンプ機能	//@@@ 2003.04.15 MIK
-	{F_TAGJUMP_KEYWORD,			L"KeywordTagJump",	{VT_BSTR,  VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //キーワードを指定してダイレクトタグジャンプ機能 //@@@ 2005.03.31 MIK
-	{F_COMPARE,					L"Compare",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ファイル内容比較
-	{F_DIFF_DIALOG,				L"DiffDialog",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //DIFF差分表示(ダイアログ)	//@@@ 2002.05.25 MIK
-	{F_DIFF,					L"Diff",				{VT_BSTR,  VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //DIFF差分表示				//@@@ 2002.05.25 MIK	// 2005.10.03 maru
-	{F_DIFF_NEXT,				L"DiffNext",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //DIFF差分表示(次へ)			//@@@ 2002.05.25 MIK
-	{F_DIFF_PREV,				L"DiffPrev",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //DIFF差分表示(前へ)			//@@@ 2002.05.25 MIK
-	{F_DIFF_RESET,				L"DiffReset",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //DIFF差分表示(全解除)		//@@@ 2002.05.25 MIK
-	{F_BRACKETPAIR,				L"BracketPair",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //対括弧の検索
+	{F_SEARCH_DIALOG,				L"SearchDialog",				{},			VT_EMPTY,	nullptr}, //検索(単語検索ダイアログ)
+	{F_SEARCH_NEXT,					L"SearchNext",					{VT_BSTR,  VT_I4},	VT_EMPTY,	nullptr}, //次を検索
+	{F_SEARCH_PREV,					L"SearchPrev",					{VT_BSTR,  VT_I4},	VT_EMPTY,	nullptr}, //前を検索
+	{F_REPLACE_DIALOG,				L"ReplaceDialog",				{},			VT_EMPTY,	nullptr}, //置換(置換ダイアログ)
+	{F_REPLACE,						L"Replace",						{VT_BSTR,  VT_BSTR,  VT_I4},	VT_EMPTY,	nullptr}, //置換(実行)
+	{F_REPLACE_ALL,					L"ReplaceAll",					{VT_BSTR,  VT_BSTR,  VT_I4},	VT_EMPTY,	nullptr}, //すべて置換(実行)
+	{F_SEARCH_CLEARMARK,			L"SearchClearMark",				{},			VT_EMPTY,	nullptr}, //検索マークのクリア
+	{F_JUMP_SRCHSTARTPOS,			L"SearchStartPos",				{},			VT_EMPTY,	nullptr}, //検索開始位置へ戻る			// 02/06/26 ai
+	{F_GREP,						L"Grep",						{VT_BSTR,  VT_BSTR,  VT_BSTR,  VT_I4,   VT_I4 }, VT_EMPTY}, //Grep
+	{F_GREP_REPLACE,				L"GrepReplace",					{VT_BSTR,  VT_BSTR,  VT_BSTR,  VT_BSTR, VT_I4, VT_I4 }, VT_EMPTY}, //Grep置換
+	{F_JUMP,						L"Jump",						{VT_I4,    VT_I4},	VT_EMPTY,	nullptr}, //指定行ヘジャンプ
+	{F_OUTLINE,						L"Outline",						{VT_I4},	VT_EMPTY,	nullptr}, //アウトライン解析
+	{F_TAGJUMP,						L"TagJump",						{},			VT_EMPTY,	nullptr}, //タグジャンプ機能
+	{F_TAGJUMPBACK,					L"TagJumpBack",					{},			VT_EMPTY,	nullptr}, //タグジャンプバック機能
+	{F_TAGS_MAKE,					L"TagMake",						{},			VT_EMPTY,	nullptr}, //タグファイルの作成	//@@@ 2003.04.13 MIK
+	{F_DIRECT_TAGJUMP,				L"DirectTagJump",				{},			VT_EMPTY,	nullptr}, //ダイレクトタグジャンプ機能	//@@@ 2003.04.15 MIK
+	{F_TAGJUMP_KEYWORD,				L"KeywordTagJump",				{VT_BSTR},	VT_EMPTY,	nullptr}, //キーワードを指定してダイレクトタグジャンプ機能 //@@@ 2005.03.31 MIK
+	{F_COMPARE,						L"Compare",						{},			VT_EMPTY,	nullptr}, //ファイル内容比較
+	{F_DIFF_DIALOG,					L"DiffDialog",					{},			VT_EMPTY,	nullptr}, //DIFF差分表示(ダイアログ)	//@@@ 2002.05.25 MIK
+	{F_DIFF,						L"Diff",						{VT_BSTR,  VT_I4},	VT_EMPTY,	nullptr}, //DIFF差分表示				//@@@ 2002.05.25 MIK	// 2005.10.03 maru
+	{F_DIFF_NEXT,					L"DiffNext",					{},			VT_EMPTY,	nullptr}, //DIFF差分表示(次へ)			//@@@ 2002.05.25 MIK
+	{F_DIFF_PREV,					L"DiffPrev",					{},			VT_EMPTY,	nullptr}, //DIFF差分表示(前へ)			//@@@ 2002.05.25 MIK
+	{F_DIFF_RESET,					L"DiffReset",					{},			VT_EMPTY,	nullptr}, //DIFF差分表示(全解除)		//@@@ 2002.05.25 MIK
+	{F_BRACKETPAIR,					L"BracketPair",					{},			VT_EMPTY,	nullptr}, //対括弧の検索
 // From Here 2001.12.03 hor
-	{F_BOOKMARK_SET,			L"BookmarkSet",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ブックマーク設定・解除
-	{F_BOOKMARK_NEXT,			L"BookmarkNext",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //次のブックマークへ
-	{F_BOOKMARK_PREV,			L"BookmarkPrev",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //前のブックマークへ
-	{F_BOOKMARK_RESET,			L"BookmarkReset",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ブックマークの全解除
-	{F_BOOKMARK_VIEW,			L"BookmarkView",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ブックマークの一覧
+	{F_BOOKMARK_SET,				L"BookmarkSet",					{},			VT_EMPTY,	nullptr}, //ブックマーク設定・解除
+	{F_BOOKMARK_NEXT,				L"BookmarkNext",				{},			VT_EMPTY,	nullptr}, //次のブックマークへ
+	{F_BOOKMARK_PREV,				L"BookmarkPrev",				{},			VT_EMPTY,	nullptr}, //前のブックマークへ
+	{F_BOOKMARK_RESET,				L"BookmarkReset",				{},			VT_EMPTY,	nullptr}, //ブックマークの全解除
+	{F_BOOKMARK_VIEW,				L"BookmarkView",				{},			VT_EMPTY,	nullptr}, //ブックマークの一覧
 // To Here 2001.12.03 hor
-	{F_BOOKMARK_PATTERN,		L"BookmarkPattern",	{VT_BSTR,  VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, // 2002.01.16 hor 指定パターンに一致する行をマーク
-	{F_FUNCLIST_NEXT,			L"FuncListNext",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //次の関数リストマークへ
-	{F_FUNCLIST_PREV,			L"FuncListPrev",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //前の関数リストマークへ
+	{F_BOOKMARK_PATTERN,			L"BookmarkPattern",				{VT_BSTR,  VT_I4},	VT_EMPTY,	nullptr}, // 2002.01.16 hor 指定パターンに一致する行をマーク
+	{F_FUNCLIST_NEXT,				L"FuncListNext",				{},			VT_EMPTY,	nullptr}, //次の関数リストマークへ
+	{F_FUNCLIST_PREV,				L"FuncListPrev",				{},			VT_EMPTY,	nullptr}, //前の関数リストマークへ
 
 	/* モード切り替え系 */
-	{F_CHGMOD_INS,				L"ChgmodINS",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //挿入／上書きモード切り替え
-	{F_CHG_CHARSET,				L"ChgCharSet",		{VT_I4,    VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //文字コードセット指定		2010/6/14 Uchi
-	{F_CHGMOD_EOL,				L"ChgmodEOL",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //入力改行コード指定 2003.06.23 Moca
-	{F_CANCEL_MODE,				L"CancelMode",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //各種モードの取り消し
+	{F_CHGMOD_INS,					L"ChgmodINS",					{},			VT_EMPTY,	nullptr}, //挿入／上書きモード切り替え
+	{F_CHG_CHARSET,					L"ChgCharSet",					{VT_I4,	VT_I4},	VT_EMPTY,	nullptr}, //文字コードセット指定		2010/6/14 Uchi
+	{F_CHGMOD_EOL,					L"ChgmodEOL",					{VT_I4},	VT_EMPTY,	nullptr}, //入力改行コード指定 2003.06.23 Moca
+	{F_CANCEL_MODE,					L"CancelMode",					{},			VT_EMPTY,	nullptr}, //各種モードの取り消し
 
 	/* マクロ系 */
-	{F_EXECEXTMACRO,			L"ExecExternalMacro",	{VT_BSTR, VT_BSTR, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //名前を指定してマクロ実行
+	{F_EXECEXTMACRO,				L"ExecExternalMacro",			{VT_BSTR, VT_BSTR},	VT_EMPTY,	nullptr}, //名前を指定してマクロ実行
 
 	/* 設定系 */
-	{F_SHOWTOOLBAR,				L"ShowToolbar",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* ツールバーの表示 */
-	{F_SHOWFUNCKEY,				L"ShowFunckey",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* ファンクションキーの表示 */
-	{F_SHOWTAB,					L"ShowTab",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* タブの表示 */	//@@@ 2003.06.10 MIK
-	{F_SHOWSTATUSBAR,			L"ShowStatusbar",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* ステータスバーの表示 */
-	{F_SHOWMINIMAP,				L"ShowMiniMap",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, // ミニマップの表示
-	{F_TYPE_LIST,				L"TypeList",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* タイプ別設定一覧 */
-	{F_CHANGETYPE,				L"ChangeType",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //タイプ別設定一時適用 2013.05.02
-	{F_OPTION_TYPE,				L"OptionType",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* タイプ別設定 */
-	{F_OPTION,					L"OptionCommon",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 共通設定 */
-	{F_FONT,					L"SelectFont",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* フォント設定 */
-	{F_SETFONTSIZE,				L"SetFontSize",		{VT_I4,    VT_I4,    VT_I4,    VT_EMPTY},	VT_EMPTY,	nullptr}, /* フォントサイズ設定 */
-	{F_WRAPWINDOWWIDTH,			L"WrapWindowWidth",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 現在のウィンドウ幅で折り返し */	//Oct. 7, 2000 JEPRO WRAPWINDIWWIDTH を WRAPWINDOWWIDTH に変更
-	{F_FAVORITE,				L"OptionFavorite",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 履歴の管理 */	//@@@ 2003.04.08 MIK
-	{F_SET_QUOTESTRING,			L"SetMsgQuoteStr",	{VT_BSTR,  VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 共通設定→書式→引用符の設定 */	//Jan. 29, 2005 genta
-	{F_TEXTWRAPMETHOD,			L"TextWrapMethod",	{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* テキストの折り返し方法 */	// 2008.05.30 nasukoji
-	{F_SELECT_COUNT_MODE,		L"SelectCountMode",	{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //文字カウント方法
+	{F_SHOWTOOLBAR,					L"ShowToolbar",					{},			VT_EMPTY,	nullptr}, /* ツールバーの表示 */
+	{F_SHOWFUNCKEY,					L"ShowFunckey",					{},			VT_EMPTY,	nullptr}, /* ファンクションキーの表示 */
+	{F_SHOWTAB,						L"ShowTab",						{},			VT_EMPTY,	nullptr}, /* タブの表示 */	//@@@ 2003.06.10 MIK
+	{F_SHOWSTATUSBAR,				L"ShowStatusbar",				{},			VT_EMPTY,	nullptr}, /* ステータスバーの表示 */
+	{F_SHOWMINIMAP,					L"ShowMiniMap",					{},			VT_EMPTY,	nullptr}, // ミニマップの表示
+	{F_TYPE_LIST,					L"TypeList",					{},			VT_EMPTY,	nullptr}, /* タイプ別設定一覧 */
+	{F_CHANGETYPE,					L"ChangeType",					{VT_I4},	VT_EMPTY,	nullptr}, //タイプ別設定一時適用 2013.05.02
+	{F_OPTION_TYPE,					L"OptionType",					{},			VT_EMPTY,	nullptr}, /* タイプ別設定 */
+	{F_OPTION,						L"OptionCommon",				{},			VT_EMPTY,	nullptr}, /* 共通設定 */
+	{F_FONT,						L"SelectFont",					{},			VT_EMPTY,	nullptr}, /* フォント設定 */
+	{F_SETFONTSIZE,					L"SetFontSize",					{VT_I4,    VT_I4,    VT_I4},	VT_EMPTY,	nullptr}, /* フォントサイズ設定 */
+	{F_WRAPWINDOWWIDTH,				L"WrapWindowWidth",				{},			VT_EMPTY,	nullptr}, /* 現在のウィンドウ幅で折り返し */	//Oct. 7, 2000 JEPRO WRAPWINDIWWIDTH を WRAPWINDOWWIDTH に変更
+	{F_FAVORITE,					L"OptionFavorite",				{},			VT_EMPTY,	nullptr}, /* 履歴の管理 */	//@@@ 2003.04.08 MIK
+	{F_SET_QUOTESTRING,				L"SetMsgQuoteStr",				{VT_BSTR},	VT_EMPTY,	nullptr}, /* 共通設定→書式→引用符の設定 */	//Jan. 29, 2005 genta
+	{F_TEXTWRAPMETHOD,				L"TextWrapMethod",				{VT_I4},	VT_EMPTY,	nullptr}, /* テキストの折り返し方法 */	// 2008.05.30 nasukoji
+	{F_SELECT_COUNT_MODE,			L"SelectCountMode",				{VT_I4},	VT_EMPTY,	nullptr}, //文字カウント方法
 	//	Oct. 9, 2001 genta 追加
-	{F_EXECMD,					L"ExecCommand",		{VT_BSTR,  VT_I4,    VT_BSTR,  VT_EMPTY},	VT_EMPTY,	nullptr}, /* 外部コマンド実行 */
-	{F_EXECMD_DIALOG,			L"ExecCommandDialog",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //外部コマンド実行(ダイアログ)
+	{F_EXECMD,						L"ExecCommand",					{VT_BSTR,  VT_I4,    VT_BSTR},	VT_EMPTY,	nullptr}, /* 外部コマンド実行 */
+	{F_EXECMD_DIALOG,				L"ExecCommandDialog",			{},			VT_EMPTY,	nullptr}, //外部コマンド実行(ダイアログ)
 
 	/* カスタムメニュー */
-	{F_MENU_RBUTTON,			L"RMenu",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 右クリックメニュー */
-	{F_CUSTMENU_1,				L"CustMenu1",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー1 */
-	{F_CUSTMENU_2,				L"CustMenu2",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー2 */
-	{F_CUSTMENU_3,				L"CustMenu3",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー3 */
-	{F_CUSTMENU_4,				L"CustMenu4",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー4 */
-	{F_CUSTMENU_5,				L"CustMenu5",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー5 */
-	{F_CUSTMENU_6,				L"CustMenu6",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー6 */
-	{F_CUSTMENU_7,				L"CustMenu7",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー7 */
-	{F_CUSTMENU_8,				L"CustMenu8",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー8 */
-	{F_CUSTMENU_9,				L"CustMenu9",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー9 */
-	{F_CUSTMENU_10,				L"CustMenu10",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー10 */
-	{F_CUSTMENU_11,				L"CustMenu11",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー11 */
-	{F_CUSTMENU_12,				L"CustMenu12",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー12 */
-	{F_CUSTMENU_13,				L"CustMenu13",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー13 */
-	{F_CUSTMENU_14,				L"CustMenu14",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー14 */
-	{F_CUSTMENU_15,				L"CustMenu15",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー15 */
-	{F_CUSTMENU_16,				L"CustMenu16",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー16 */
-	{F_CUSTMENU_17,				L"CustMenu17",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー17 */
-	{F_CUSTMENU_18,				L"CustMenu18",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー18 */
-	{F_CUSTMENU_19,				L"CustMenu19",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー19 */
-	{F_CUSTMENU_20,				L"CustMenu20",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー20 */
-	{F_CUSTMENU_21,				L"CustMenu21",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー21 */
-	{F_CUSTMENU_22,				L"CustMenu22",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー22 */
-	{F_CUSTMENU_23,				L"CustMenu23",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー23 */
-	{F_CUSTMENU_24,				L"CustMenu24",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* カスタムメニュー24 */
+	{F_MENU_RBUTTON,				L"RMenu",						{},			VT_EMPTY,	nullptr}, /* 右クリックメニュー */
+	{F_CUSTMENU_1,					L"CustMenu1",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー1 */
+	{F_CUSTMENU_2,					L"CustMenu2",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー2 */
+	{F_CUSTMENU_3,					L"CustMenu3",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー3 */
+	{F_CUSTMENU_4,					L"CustMenu4",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー4 */
+	{F_CUSTMENU_5,					L"CustMenu5",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー5 */
+	{F_CUSTMENU_6,					L"CustMenu6",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー6 */
+	{F_CUSTMENU_7,					L"CustMenu7",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー7 */
+	{F_CUSTMENU_8,					L"CustMenu8",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー8 */
+	{F_CUSTMENU_9,					L"CustMenu9",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー9 */
+	{F_CUSTMENU_10,					L"CustMenu10",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー10 */
+	{F_CUSTMENU_11,					L"CustMenu11",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー11 */
+	{F_CUSTMENU_12,					L"CustMenu12",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー12 */
+	{F_CUSTMENU_13,					L"CustMenu13",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー13 */
+	{F_CUSTMENU_14,					L"CustMenu14",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー14 */
+	{F_CUSTMENU_15,					L"CustMenu15",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー15 */
+	{F_CUSTMENU_16,					L"CustMenu16",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー16 */
+	{F_CUSTMENU_17,					L"CustMenu17",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー17 */
+	{F_CUSTMENU_18,					L"CustMenu18",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー18 */
+	{F_CUSTMENU_19,					L"CustMenu19",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー19 */
+	{F_CUSTMENU_20,					L"CustMenu20",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー20 */
+	{F_CUSTMENU_21,					L"CustMenu21",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー21 */
+	{F_CUSTMENU_22,					L"CustMenu22",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー22 */
+	{F_CUSTMENU_23,					L"CustMenu23",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー23 */
+	{F_CUSTMENU_24,					L"CustMenu24",					{},			VT_EMPTY,	nullptr}, /* カスタムメニュー24 */
 
 	/* ウィンドウ系 */
-	{F_SPLIT_V,					L"SplitWinV",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //上下に分割	//Sept. 17, 2000 jepro 説明の「縦」を「上下に」に変更
-	{F_SPLIT_H,					L"SplitWinH",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //左右に分割	//Sept. 17, 2000 jepro 説明の「横」を「左右に」に変更
-	{F_SPLIT_VH,				L"SplitWinVH",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //縦横に分割	//Sept. 17, 2000 jepro 説明に「に」を追加
-	{F_WINMAXIMIZE,				L"WinMaximize",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ウィンドウを最大化
-	{F_WINMINIMIZE,				L"WinMinimize",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ウィンドウを最小化
-	{F_WINRESTORE,				L"WinRestore",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ウィンドウを元のサイズに戻す
-	{F_WINCLOSE,				L"WinClose",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ウィンドウを閉じる
-	{F_WIN_CLOSEALL,			L"WinCloseAll",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //すべてのウィンドウを閉じる	//Oct. 17, 2000 JEPRO 名前を変更(F_FILECLOSEALL→F_WIN_CLOSEALL)
-	{F_CASCADE,					L"CascadeWin",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //重ねて表示
-	{F_TILE_V,					L"TileWinV",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //上下に並べて表示
-	{F_TILE_H,					L"TileWinH",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //左右に並べて表示
-	{F_NEXTWINDOW,				L"NextWindow",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //次のウィンドウ
-	{F_PREVWINDOW,				L"PrevWindow",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //前のウィンドウ
-	{F_WINLIST,					L"WindowList",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ウィンドウ一覧ポップアップ表示	// 2006.03.23 fon
-	{F_MAXIMIZE_V,				L"MaximizeV",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //縦方向に最大化
-	{F_MAXIMIZE_H,				L"MaximizeH",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //横方向に最大化 //2001.02.10 by MIK
-	{F_MINIMIZE_ALL,			L"MinimizeAll",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //すべて最小化	//Sept. 17, 2000 jepro 説明の「全て」を「すべて」に統一
-	{F_REDRAW,					L"ReDraw",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //再描画
-	{F_WIN_OUTPUT,				L"ActivateWinOutput",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //アウトプットウィンドウ表示
-	{F_TRACEOUT,				L"TraceOut",			{VT_BSTR,  VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //マクロ用アウトプットウィンドウに出力	2006.04.26 maru
-	{F_TOPMOST,					L"WindowTopMost",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //常に手前に表示
-	{F_GROUPCLOSE,				L"GroupClose",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //グループを閉じる	// 2007.06.20 ryoji
-	{F_NEXTGROUP,				L"NextGroup",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //次のグループ	// 2007.06.20 ryoji
-	{F_PREVGROUP,				L"PrevGroup",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //前のグループ	// 2007.06.20 ryoji
-	{F_TAB_MOVERIGHT,			L"TabMoveRight",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //タブを右に移動	// 2007.06.20 ryoji
-	{F_TAB_MOVELEFT,			L"TabMoveLeft",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //タブを左に移動	// 2007.06.20 ryoji
-	{F_TAB_SEPARATE,			L"TabSeparate",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //新規グループ	// 2007.06.20 ryoji
-	{F_TAB_JOINTNEXT,			L"TabJointNext",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //次のグループに移動	// 2007.06.20 ryoji
-	{F_TAB_JOINTPREV,			L"TabJointPrev",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //前のグループに移動	// 2007.06.20 ryoji
-	{F_TAB_CLOSEOTHER,			L"TabCloseOther",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //このタブ以外を閉じる	// 2010/3/14 Uchi
-	{F_TAB_CLOSELEFT,			L"TabCloseLeft",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //左をすべて閉じる		// 2010/3/14 Uchi
-	{F_TAB_CLOSERIGHT,			L"TabCloseRight",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //右をすべて閉じる		// 2010/3/14 Uchi
+	{F_SPLIT_V,						L"SplitWinV",					{},			VT_EMPTY,	nullptr}, //上下に分割	//Sept. 17, 2000 jepro 説明の「縦」を「上下に」に変更
+	{F_SPLIT_H,						L"SplitWinH",					{},			VT_EMPTY,	nullptr}, //左右に分割	//Sept. 17, 2000 jepro 説明の「横」を「左右に」に変更
+	{F_SPLIT_VH,					L"SplitWinVH",					{},			VT_EMPTY,	nullptr}, //縦横に分割	//Sept. 17, 2000 jepro 説明に「に」を追加
+	{F_WINMAXIMIZE,					L"WinMaximize",					{},			VT_EMPTY,	nullptr}, //ウィンドウを最大化
+	{F_WINMINIMIZE,					L"WinMinimize",					{},			VT_EMPTY,	nullptr}, //ウィンドウを最小化
+	{F_WINRESTORE,					L"WinRestore",					{},			VT_EMPTY,	nullptr}, //ウィンドウを元のサイズに戻す
+	{F_WINCLOSE,					L"WinClose",					{},			VT_EMPTY,	nullptr}, //ウィンドウを閉じる
+	{F_WIN_CLOSEALL,				L"WinCloseAll",					{},			VT_EMPTY,	nullptr}, //すべてのウィンドウを閉じる	//Oct. 17, 2000 JEPRO 名前を変更(F_FILECLOSEALL→F_WIN_CLOSEALL)
+	{F_CASCADE,						L"CascadeWin",					{},			VT_EMPTY,	nullptr}, //重ねて表示
+	{F_TILE_V,						L"TileWinV",					{},			VT_EMPTY,	nullptr}, //上下に並べて表示
+	{F_TILE_H,						L"TileWinH",					{},			VT_EMPTY,	nullptr}, //左右に並べて表示
+	{F_NEXTWINDOW,					L"NextWindow",					{},			VT_EMPTY,	nullptr}, //次のウィンドウ
+	{F_PREVWINDOW,					L"PrevWindow",					{},			VT_EMPTY,	nullptr}, //前のウィンドウ
+	{F_WINLIST,						L"WindowList",					{},			VT_EMPTY,	nullptr}, //ウィンドウ一覧ポップアップ表示	// 2006.03.23 fon
+	{F_MAXIMIZE_V,					L"MaximizeV",					{},			VT_EMPTY,	nullptr}, //縦方向に最大化
+	{F_MAXIMIZE_H,					L"MaximizeH",					{},			VT_EMPTY,	nullptr}, //横方向に最大化 //2001.02.10 by MIK
+	{F_MINIMIZE_ALL,				L"MinimizeAll",					{},			VT_EMPTY,	nullptr}, //すべて最小化	//Sept. 17, 2000 jepro 説明の「全て」を「すべて」に統一
+	{F_REDRAW,						L"ReDraw",						{},			VT_EMPTY,	nullptr}, //再描画
+	{F_WIN_OUTPUT,					L"ActivateWinOutput",			{},			VT_EMPTY,	nullptr}, //アウトプットウィンドウ表示
+	{F_TRACEOUT,					L"TraceOut",					{VT_BSTR, VT_I4},	VT_EMPTY,	nullptr}, //マクロ用アウトプットウィンドウに出力	2006.04.26 maru
+	{F_TOPMOST,						L"WindowTopMost",				{VT_I4},	VT_EMPTY,	nullptr}, //常に手前に表示
+	{F_GROUPCLOSE,					L"GroupClose",					{},			VT_EMPTY,	nullptr}, //グループを閉じる	// 2007.06.20 ryoji
+	{F_NEXTGROUP,					L"NextGroup",					{},			VT_EMPTY,	nullptr}, //次のグループ	// 2007.06.20 ryoji
+	{F_PREVGROUP,					L"PrevGroup",					{},			VT_EMPTY,	nullptr}, //前のグループ	// 2007.06.20 ryoji
+	{F_TAB_MOVERIGHT,				L"TabMoveRight",				{},			VT_EMPTY,	nullptr}, //タブを右に移動	// 2007.06.20 ryoji
+	{F_TAB_MOVELEFT,				L"TabMoveLeft",					{},			VT_EMPTY,	nullptr}, //タブを左に移動	// 2007.06.20 ryoji
+	{F_TAB_SEPARATE,				L"TabSeparate",					{},			VT_EMPTY,	nullptr}, //新規グループ	// 2007.06.20 ryoji
+	{F_TAB_JOINTNEXT,				L"TabJointNext",				{},			VT_EMPTY,	nullptr}, //次のグループに移動	// 2007.06.20 ryoji
+	{F_TAB_JOINTPREV,				L"TabJointPrev",				{},			VT_EMPTY,	nullptr}, //前のグループに移動	// 2007.06.20 ryoji
+	{F_TAB_CLOSEOTHER,				L"TabCloseOther",				{},			VT_EMPTY,	nullptr}, //このタブ以外を閉じる	// 2010/3/14 Uchi
+	{F_TAB_CLOSELEFT,				L"TabCloseLeft",				{},			VT_EMPTY,	nullptr}, //左をすべて閉じる		// 2010/3/14 Uchi
+	{F_TAB_CLOSERIGHT,				L"TabCloseRight",				{},			VT_EMPTY,	nullptr}, //右をすべて閉じる		// 2010/3/14 Uchi
 
 	/* 支援 */
-	{F_HOKAN,					L"Complete",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 入力補完 */	//Oct. 15, 2000 JEPRO 入ってなかったので英名を付けて入れてみた
-	{F_TOGGLE_KEY_SEARCH,		L"ToggleKeyHelpSearch", {VT_I4, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //キーワードヘルプ自動表示 2013.05.03
-	{F_HELP_CONTENTS,			L"HelpContents",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* ヘルプ目次 */			//Nov. 25, 2000 JEPRO 追加
-	{F_HELP_SEARCH,				L"HelpSearch",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* ヘルプキーワード検索 */	//Nov. 25, 2000 JEPRO 追加
-	{F_MENU_ALLFUNC,			L"CommandList",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* コマンド一覧 */
-	{F_EXTHELP1,				L"ExtHelp1",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 外部ヘルプ１ */
+	{F_HOKAN,						L"Complete",					{},			VT_EMPTY,	nullptr}, /* 入力補完 */	//Oct. 15, 2000 JEPRO 入ってなかったので英名を付けて入れてみた
+	{F_TOGGLE_KEY_SEARCH,			L"ToggleKeyHelpSearch",			{VT_I4},	VT_EMPTY,	nullptr}, //キーワードヘルプ自動表示 2013.05.03
+	{F_HELP_CONTENTS,				L"HelpContents",				{},			VT_EMPTY,	nullptr}, /* ヘルプ目次 */			//Nov. 25, 2000 JEPRO 追加
+	{F_HELP_SEARCH,					L"HelpSearch",					{},			VT_EMPTY,	nullptr}, /* ヘルプキーワード検索 */	//Nov. 25, 2000 JEPRO 追加
+	{F_MENU_ALLFUNC,				L"CommandList",					{},			VT_EMPTY,	nullptr}, /* コマンド一覧 */
+	{F_EXTHELP1,					L"ExtHelp1",					{},			VT_EMPTY,	nullptr}, /* 外部ヘルプ１ */
 	//	Jul. 5, 2002 genta 引数追加
-	{F_EXTHTMLHELP,				L"ExtHtmlHelp",		{VT_BSTR,  VT_BSTR,  VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* 外部HTMLヘルプ */
-	{F_ABOUT,					L"About",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, /* バージョン情報 */	//Dec. 24, 2000 JEPRO 追加
+	{F_EXTHTMLHELP,					L"ExtHtmlHelp",					{VT_BSTR, VT_BSTR},	VT_EMPTY,	nullptr}, /* 外部HTMLヘルプ */
+	{F_ABOUT,						L"About",						{},			VT_EMPTY,	nullptr}, /* バージョン情報 */	//Dec. 24, 2000 JEPRO 追加
 
 	/*マクロ用*/
-	{F_STATUSMSG,				L"StatusMsg",			{VT_BSTR,  VT_I4,    VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //ステータスメッセージ
-	{F_MSGBEEP,					L"MsgBeep",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, //Beep音
-	{F_COMMITUNDOBUFFER,		L"CommitUndoBuffer",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr }, //OpeBlKコミット
-	{F_ADDREFUNDOBUFFER,		L"AddRefUndoBuffer",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr }, //OpeBlK AddRef
-	{F_SETUNDOBUFFER,			L"SetUndoBuffer",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr }, //OpeBlK Release
-	{F_APPENDUNDOBUFFERCURSOR,	L"AppendUndoBufferCursor",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr }, //OpeBlK にカーソル位置を追加
-	{F_CLIPBOARDEMPTY,			L"ClipboardEmpty",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr},
-	{F_SETVIEWTOP,				L"SetViewTop",				{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, // ビューの上の行数を設定
-	{F_SETVIEWLEFT,				L"SetViewLeft",				{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}, // ビューの左端の桁数を設定
+	{F_STATUSMSG,					L"StatusMsg",					{VT_BSTR, VT_I4},	VT_EMPTY,	nullptr}, //ステータスメッセージ
+	{F_MSGBEEP,						L"MsgBeep",						{VT_I4},	VT_EMPTY,	nullptr}, //Beep音
+	{F_COMMITUNDOBUFFER,			L"CommitUndoBuffer",			{},			VT_EMPTY,	nullptr }, //OpeBlKコミット
+	{F_ADDREFUNDOBUFFER,			L"AddRefUndoBuffer",			{},			VT_EMPTY,	nullptr }, //OpeBlK AddRef
+	{F_SETUNDOBUFFER,				L"SetUndoBuffer",				{},			VT_EMPTY,	nullptr }, //OpeBlK Release
+	{F_APPENDUNDOBUFFERCURSOR,		L"AppendUndoBufferCursor",		{},			VT_EMPTY,	nullptr }, //OpeBlK にカーソル位置を追加
+	{F_CLIPBOARDEMPTY,				L"ClipboardEmpty",				{},			VT_EMPTY,	nullptr},
+	{F_SETVIEWTOP,					L"SetViewTop",					{VT_I4},	VT_EMPTY,	nullptr}, // ビューの上の行数を設定
+	{F_SETVIEWLEFT,					L"SetViewLeft",					{VT_I4},	VT_EMPTY,	nullptr}, // ビューの左端の桁数を設定
 
 	//	終端
 	//	Jun. 27, 2002 genta
 	//	終端としては決して現れないものを使うべきなので，
 	//	FuncIDを-1に変更．(0は使われる)
-	{F_INVALID,	nullptr, {VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}
+	{F_INVALID,	nullptr, {},			VT_EMPTY,	nullptr}
 };
 
 MacroFuncInfo CSMacroMgr::m_MacroFuncInfoArr[] = 
 {
 	//ID					関数名							引数										戻り値の型	m_pszData
-	{F_GETFILENAME,			L"GetFilename",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_BSTR,	nullptr }, //ファイル名を返す
-	{F_GETSAVEFILENAME,		L"GetSaveFilename",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_BSTR,	nullptr }, //保存時のファイル名を返す 2006.09.04 ryoji
-	{F_GETSELECTED,			L"GetSelectedString",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_BSTR,	nullptr }, //選択部分
-	{F_EXPANDPARAMETER,		L"ExpandParameter",		{VT_BSTR,  VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_BSTR,	nullptr }, //特殊文字の展開
-	{F_GETLINESTR,			L"GetLineStr",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_BSTR,	nullptr }, // 指定論理行の取得 2003.06.01 Moca
-	{F_GETLINECOUNT,		L"GetLineCount",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, // 全論理行数の取得 2003.06.01 Moca
-	{F_CHGTABWIDTH,			L"ChangeTabWidth",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //タブサイズ変更 2004.03.16 zenryaku
-	{F_ISTEXTSELECTED,		L"IsTextSelected",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //テキストが選択されているか 2005.7.30 maru
-	{F_GETSELLINEFROM,		L"GetSelectLineFrom",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, // 選択開始行の取得 2005.7.30 maru
-	{F_GETSELCOLUMNFROM,	L"GetSelectColmFrom",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, // 選択開始桁の取得 2005.7.30 maru
-	{F_GETSELCOLUMNFROM,	L"GetSelectColumnFrom",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, // 選択開始桁の取得 2005.7.30 maru
-	{F_GETSELLINETO,		L"GetSelectLineTo",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, // 選択終了行の取得 2005.7.30 maru
-	{F_GETSELCOLUMNTO,		L"GetSelectColmTo",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, // 選択終了桁の取得 2005.7.30 maru
-	{F_GETSELCOLUMNTO,		L"GetSelectColumnTo",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, // 選択終了桁の取得 2005.7.30 maru
-	{F_ISINSMODE,			L"IsInsMode",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, // 挿入／上書きモードの取得 2005.7.30 maru
-	{F_GETCHARCODE,			L"GetCharCode",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, // 文字コード取得 2005.07.31 maru
-	{F_GETLINECODE,			L"GetLineCode",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, // 改行コード取得 2005.08.05 maru
-	{F_ISPOSSIBLEUNDO,		L"IsPossibleUndo",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, // Undo可能か調べる 2005.08.05 maru
-	{F_ISPOSSIBLEREDO,		L"IsPossibleRedo",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, // Redo可能か調べる 2005.08.05 maru
-	{F_CHGWRAPCOLUMN,		L"ChangeWrapColm",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //折り返し桁変更 2008.06.19 ryoji
-	{F_CHGWRAPCOLUMN,		L"ChangeWrapColumn",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //折り返し桁変更 2008.06.19 ryoji
-	{F_ISCURTYPEEXT,		L"IsCurTypeExt",			{VT_BSTR,  VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, // 指定した拡張子が現在のタイプ別設定に含まれているかどうかを調べる 2006.09.04 ryoji
-	{F_ISSAMETYPEEXT,		L"IsSameTypeExt",			{VT_BSTR,  VT_BSTR,  VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, // ２つの拡張子が同じタイプ別設定に含まれているかどうかを調べる 2006.09.04 ryoji
-	{F_INPUTBOX,			L"InputBox",				{VT_BSTR,  VT_BSTR,  VT_I4,    VT_EMPTY},	VT_BSTR,	nullptr }, //テキスト入力ダイアログの表示
-	{F_MESSAGEBOX,			L"MessageBox",			{VT_BSTR,  VT_I4,    VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //メッセージボックスの表示
-	{F_ERRORMSG,			L"ErrorMsg",				{VT_BSTR,  VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //メッセージボックス（エラー）の表示
-	{F_WARNMSG,				L"WarnMsg",				{VT_BSTR,  VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //メッセージボックス（警告）の表示
-	{F_INFOMSG,				L"InfoMsg",				{VT_BSTR,  VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //メッセージボックス（情報）の表示
-	{F_OKCANCELBOX,			L"OkCancelBox",			{VT_BSTR,  VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //メッセージボックス（確認：OK／キャンセル）の表示
-	{F_YESNOBOX,			L"YesNoBox",				{VT_BSTR,  VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //メッセージボックス（確認：はい／いいえ）の表示
-	{F_COMPAREVERSION,		L"CompareVersion",		{VT_BSTR,  VT_BSTR,  VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //バージョン番号の比較
-	{F_MACROSLEEP,			L"Sleep",					{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //指定した時間（ミリ秒）停止
-	{F_FILEOPENDIALOG,		L"FileOpenDialog",		{VT_BSTR,  VT_BSTR,  VT_EMPTY, VT_EMPTY},	VT_BSTR,	nullptr }, //ファイルを開くダイアログの表示
-	{F_FILESAVEDIALOG,		L"FileSaveDialog",		{VT_BSTR,  VT_BSTR,  VT_EMPTY, VT_EMPTY},	VT_BSTR,	nullptr }, //ファイルを保存ダイアログの表示
-	{F_FOLDERDIALOG,		L"FolderDialog",			{VT_BSTR,  VT_BSTR,  VT_EMPTY, VT_EMPTY},	VT_BSTR,	nullptr }, //フォルダーを開くダイアログの表示
-	{F_GETCLIPBOARD,		L"GetClipboard",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_BSTR,	nullptr }, //クリップボードの文字列を取得
-	{F_SETCLIPBOARD,		L"SetClipboard",			{VT_I4,    VT_BSTR,  VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //クリップボードに文字列を設定
-	{F_LAYOUTTOLOGICLINENUM,L"LayoutToLogicLineNum",	{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //ロジック行番号取得
-	{F_LOGICTOLAYOUTLINENUM,L"LogicToLayoutLineNum",	{VT_I4,    VT_I4,    VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //レイアウト行番号取得
-	{F_LINECOLUMNTOINDEX,	L"LineColumnToIndex",		{VT_I4,    VT_I4,    VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //ロジック桁番号取得
-	{F_LINEINDEXTOCOLUMN,	L"LineIndexToColumn",		{VT_I4,    VT_I4,    VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //レイアウト桁番号取得
-	{F_GETCOOKIE,			L"GetCookie",				{VT_BSTR,  VT_BSTR,  VT_EMPTY, VT_EMPTY},	VT_BSTR,	nullptr }, //Cookie取得
-	{F_GETCOOKIEDEFAULT,	L"GetCookieDefault",		{VT_BSTR,  VT_BSTR,  VT_BSTR,  VT_EMPTY},	VT_BSTR,	nullptr }, //Cookie取得デフォルト値
-	{F_SETCOOKIE,			L"SetCookie",				{VT_BSTR,  VT_BSTR,  VT_BSTR,  VT_EMPTY},	VT_I4,		nullptr }, //Cookie設定
-	{F_DELETECOOKIE,		L"DeleteCookie",			{VT_BSTR,  VT_BSTR,  VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //Cookie削除
-	{F_GETCOOKIENAMES,		L"GetCookieNames",		{VT_BSTR,  VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_BSTR,	nullptr }, //Cookie名前取得
-	{F_SETDRAWSWITCH,		L"SetDrawSwitch",			{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //再描画スイッチ設定
-	{F_GETDRAWSWITCH,		L"GetDrawSwitch",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //再描画スイッチ取得
-	{F_ISSHOWNSTATUS,		L"IsShownStatus",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //ステータスバーが表示されているか
-	{F_GETSTRWIDTH,			L"GetStrWidth",			{VT_BSTR,  VT_I4,    VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //文字列幅取得
-	{F_GETSTRLAYOUTLENGTH,	L"GetStrLayoutLength",	{VT_BSTR,  VT_I4,    VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //文字列のレイアウト幅取得
-	{F_GETDEFAULTCHARLENGTH,	L"GetDefaultCharLength",	{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //デフォルト文字幅の取得
-	{F_ISINCLUDECLIPBOARDFORMAT,L"IsIncludeClipboardFormat",{VT_BSTR,  VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //クリップボードの形式取得
-	{F_GETCLIPBOARDBYFORMAT,	L"GetClipboardByFormat",	{VT_BSTR,  VT_I4,    VT_I4,    VT_EMPTY},	VT_BSTR,	nullptr }, //クリップボードの指定形式で取得
+	{F_GETFILENAME,			L"GetFilename",					{},	VT_BSTR,	nullptr }, //ファイル名を返す
+	{F_GETSAVEFILENAME,		L"GetSaveFilename",				{},	VT_BSTR,	nullptr }, //保存時のファイル名を返す 2006.09.04 ryoji
+	{F_GETSELECTED,			L"GetSelectedString",			{VT_I4},	VT_BSTR,	nullptr }, //選択部分
+	{F_EXPANDPARAMETER,		L"ExpandParameter",				{VT_BSTR},	VT_BSTR,	nullptr }, //特殊文字の展開
+	{F_GETLINESTR,			L"GetLineStr",					{VT_I4},	VT_BSTR,	nullptr }, // 指定論理行の取得 2003.06.01 Moca
+	{F_GETLINECOUNT,		L"GetLineCount",				{VT_I4},	VT_I4,		nullptr }, // 全論理行数の取得 2003.06.01 Moca
+	{F_CHGTABWIDTH,			L"ChangeTabWidth",				{VT_I4},	VT_I4,		nullptr }, //タブサイズ変更 2004.03.16 zenryaku
+	{F_ISTEXTSELECTED,		L"IsTextSelected",				{},	VT_I4,		nullptr }, //テキストが選択されているか 2005.7.30 maru
+	{F_GETSELLINEFROM,		L"GetSelectLineFrom",			{},	VT_I4,		nullptr }, // 選択開始行の取得 2005.7.30 maru
+	{F_GETSELCOLUMNFROM,	L"GetSelectColmFrom",			{},	VT_I4,		nullptr }, // 選択開始桁の取得 2005.7.30 maru
+	{F_GETSELCOLUMNFROM,	L"GetSelectColumnFrom",			{},	VT_I4,		nullptr }, // 選択開始桁の取得 2005.7.30 maru
+	{F_GETSELLINETO,		L"GetSelectLineTo",				{},	VT_I4,		nullptr }, // 選択終了行の取得 2005.7.30 maru
+	{F_GETSELCOLUMNTO,		L"GetSelectColmTo",				{},	VT_I4,		nullptr }, // 選択終了桁の取得 2005.7.30 maru
+	{F_GETSELCOLUMNTO,		L"GetSelectColumnTo",			{},	VT_I4,		nullptr }, // 選択終了桁の取得 2005.7.30 maru
+	{F_ISINSMODE,			L"IsInsMode",					{},	VT_I4,		nullptr }, // 挿入／上書きモードの取得 2005.7.30 maru
+	{F_GETCHARCODE,			L"GetCharCode",					{},	VT_I4,		nullptr }, // 文字コード取得 2005.07.31 maru
+	{F_GETLINECODE,			L"GetLineCode",					{},	VT_I4,		nullptr }, // 改行コード取得 2005.08.05 maru
+	{F_ISPOSSIBLEUNDO,		L"IsPossibleUndo",				{},	VT_I4,		nullptr }, // Undo可能か調べる 2005.08.05 maru
+	{F_ISPOSSIBLEREDO,		L"IsPossibleRedo",				{},	VT_I4,		nullptr }, // Redo可能か調べる 2005.08.05 maru
+	{F_CHGWRAPCOLUMN,		L"ChangeWrapColm",				{VT_I4},	VT_I4,		nullptr }, //折り返し桁変更 2008.06.19 ryoji
+	{F_CHGWRAPCOLUMN,		L"ChangeWrapColumn",			{VT_I4},	VT_I4,		nullptr }, //折り返し桁変更 2008.06.19 ryoji
+	{F_ISCURTYPEEXT,		L"IsCurTypeExt",				{VT_BSTR},	VT_I4,		nullptr }, // 指定した拡張子が現在のタイプ別設定に含まれているかどうかを調べる 2006.09.04 ryoji
+	{F_ISSAMETYPEEXT,		L"IsSameTypeExt",				{VT_BSTR,  VT_BSTR},	VT_I4,		nullptr }, // ２つの拡張子が同じタイプ別設定に含まれているかどうかを調べる 2006.09.04 ryoji
+	{F_INPUTBOX,			L"InputBox",					{VT_BSTR,  VT_BSTR,  VT_I4},	VT_BSTR,	nullptr }, //テキスト入力ダイアログの表示
+	{F_MESSAGEBOX,			L"MessageBox",					{VT_BSTR,  VT_I4},	VT_I4,		nullptr }, //メッセージボックスの表示
+	{F_ERRORMSG,			L"ErrorMsg",					{VT_BSTR},	VT_I4,		nullptr }, //メッセージボックス（エラー）の表示
+	{F_WARNMSG,				L"WarnMsg",						{VT_BSTR},	VT_I4,		nullptr }, //メッセージボックス（警告）の表示
+	{F_INFOMSG,				L"InfoMsg",						{VT_BSTR},	VT_I4,		nullptr }, //メッセージボックス（情報）の表示
+	{F_OKCANCELBOX,			L"OkCancelBox",					{VT_BSTR},	VT_I4,		nullptr }, //メッセージボックス（確認：OK／キャンセル）の表示
+	{F_YESNOBOX,			L"YesNoBox",					{VT_BSTR},	VT_I4,		nullptr }, //メッセージボックス（確認：はい／いいえ）の表示
+	{F_COMPAREVERSION,		L"CompareVersion",				{VT_BSTR,  VT_BSTR},	VT_I4,		nullptr }, //バージョン番号の比較
+	{F_MACROSLEEP,			L"Sleep",						{VT_I4},	VT_I4,		nullptr }, //指定した時間（ミリ秒）停止
+	{F_FILEOPENDIALOG,		L"FileOpenDialog",				{VT_BSTR,  VT_BSTR},	VT_BSTR,	nullptr }, //ファイルを開くダイアログの表示
+	{F_FILESAVEDIALOG,		L"FileSaveDialog",				{VT_BSTR,  VT_BSTR},	VT_BSTR,	nullptr }, //ファイルを保存ダイアログの表示
+	{F_FOLDERDIALOG,		L"FolderDialog",				{VT_BSTR,  VT_BSTR},	VT_BSTR,	nullptr }, //フォルダーを開くダイアログの表示
+	{F_GETCLIPBOARD,		L"GetClipboard",				{VT_I4},	VT_BSTR,	nullptr }, //クリップボードの文字列を取得
+	{F_SETCLIPBOARD,		L"SetClipboard",				{VT_I4,    VT_BSTR},	VT_I4,		nullptr }, //クリップボードに文字列を設定
+	{F_LAYOUTTOLOGICLINENUM,L"LayoutToLogicLineNum",		{VT_I4},	VT_I4,		nullptr }, //ロジック行番号取得
+	{F_LOGICTOLAYOUTLINENUM,L"LogicToLayoutLineNum",		{VT_I4,    VT_I4},	VT_I4,		nullptr }, //レイアウト行番号取得
+	{F_LINECOLUMNTOINDEX,	L"LineColumnToIndex",			{VT_I4,    VT_I4},	VT_I4,		nullptr }, //ロジック桁番号取得
+	{F_LINEINDEXTOCOLUMN,	L"LineIndexToColumn",			{VT_I4,    VT_I4},	VT_I4,		nullptr }, //レイアウト桁番号取得
+	{F_GETCOOKIE,			L"GetCookie",					{VT_BSTR,  VT_BSTR},	VT_BSTR,	nullptr }, //Cookie取得
+	{F_GETCOOKIEDEFAULT,	L"GetCookieDefault",			{VT_BSTR,  VT_BSTR,  VT_BSTR},	VT_BSTR,	nullptr }, //Cookie取得デフォルト値
+	{F_SETCOOKIE,			L"SetCookie",					{VT_BSTR,  VT_BSTR,  VT_BSTR},	VT_I4,		nullptr }, //Cookie設定
+	{F_DELETECOOKIE,		L"DeleteCookie",				{VT_BSTR,  VT_BSTR},	VT_I4,		nullptr }, //Cookie削除
+	{F_GETCOOKIENAMES,		L"GetCookieNames",				{VT_BSTR},	VT_BSTR,	nullptr }, //Cookie名前取得
+	{F_SETDRAWSWITCH,		L"SetDrawSwitch",				{VT_I4},	VT_I4,		nullptr }, //再描画スイッチ設定
+	{F_GETDRAWSWITCH,		L"GetDrawSwitch",				{},	VT_I4,		nullptr }, //再描画スイッチ取得
+	{F_ISSHOWNSTATUS,		L"IsShownStatus",				{},	VT_I4,		nullptr }, //ステータスバーが表示されているか
+	{F_GETSTRWIDTH,			L"GetStrWidth",					{VT_BSTR,  VT_I4},	VT_I4,		nullptr }, //文字列幅取得
+	{F_GETSTRLAYOUTLENGTH,	L"GetStrLayoutLength",			{VT_BSTR,  VT_I4},	VT_I4,		nullptr }, //文字列のレイアウト幅取得
+	{F_GETDEFAULTCHARLENGTH,	L"GetDefaultCharLength",	{},	VT_I4,		nullptr }, //デフォルト文字幅の取得
+	{F_ISINCLUDECLIPBOARDFORMAT,L"IsIncludeClipboardFormat",{VT_BSTR},	VT_I4,		nullptr }, //クリップボードの形式取得
+	{F_GETCLIPBOARDBYFORMAT,	L"GetClipboardByFormat",	{VT_BSTR,  VT_I4,    VT_I4},	VT_BSTR,	nullptr }, //クリップボードの指定形式で取得
 	{F_SETCLIPBOARDBYFORMAT,	L"SetClipboardByFormat",	{VT_BSTR,  VT_BSTR,  VT_I4,    VT_I4,    },	VT_I4,		nullptr }, //クリップボードの指定形式で設定
-	{F_GETLINEATTRIBUTE,		L"GetLineAttribute",		{VT_I4,    VT_I4,    VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //行属性取得
-	{F_ISTEXTSELECTINGLOCK,		L"IsTextSelectingLock",		{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //選択状態のロックを取得
-	{F_GETVIEWLINES,			L"GetViewLines",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //ビューの行数取得
-	{F_GETVIEWCOLUMNS,			L"GetViewColumns",			{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //ビューの列数取得
-	{F_CREATEMENU,				L"CreateMenu",				{VT_I4,    VT_BSTR,  VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //メニュー作成
-	{F_GETVIEWTOP,				L"GetViewTop",				{VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, //画面に表示される一番上の行番号を取得
-	{F_CHGINSSPACE,				L"ChangeInsertSpace",		{VT_I4,    VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_I4,		nullptr }, // SPACEの挿入の変更
+	{F_GETLINEATTRIBUTE,		L"GetLineAttribute",		{VT_I4,    VT_I4},	VT_I4,		nullptr }, //行属性取得
+	{F_ISTEXTSELECTINGLOCK,		L"IsTextSelectingLock",		{},	VT_I4,		nullptr }, //選択状態のロックを取得
+	{F_GETVIEWLINES,			L"GetViewLines",			{},	VT_I4,		nullptr }, //ビューの行数取得
+	{F_GETVIEWCOLUMNS,			L"GetViewColumns",			{},	VT_I4,		nullptr }, //ビューの列数取得
+	{F_CREATEMENU,				L"CreateMenu",				{VT_I4,    VT_BSTR},	VT_I4,		nullptr }, //メニュー作成
+	{F_GETVIEWTOP,				L"GetViewTop",				{},	VT_I4,		nullptr }, //画面に表示される一番上の行番号を取得
+	{F_CHGINSSPACE,				L"ChangeInsertSpace",		{VT_I4},	VT_I4,		nullptr }, // SPACEの挿入の変更
 
 	//	終端
 	//	Jun. 27, 2002 genta
 	//	終端としては決して現れないものを使うべきなので，
 	//	FuncIDを-1に変更．(0は使われる)
-	{F_INVALID,	nullptr, {VT_EMPTY, VT_EMPTY, VT_EMPTY, VT_EMPTY},	VT_EMPTY,	nullptr}
+	{F_INVALID,	nullptr, {},			VT_EMPTY,	nullptr}
 };
 
 /* static */ std::span<MacroFuncInfo> CSMacroMgr::GetCommandInfo() noexcept
