@@ -4514,6 +4514,42 @@ TEST_F(EditWndTest, Command_PASTE101)
 }
 
 /*!
+ * コマンド：貼り付け(クリップボードから貼り付け)
+ *
+ * クリップボードからデータを取得できない
+ */
+TEST_F(EditWndTest, Command_PASTE102)
+{
+	ResetText(L"11\r\n22\r\n33\r\n", CLogicPoint(1, 1));
+
+	const auto& targetPath = dummyPath;
+
+	cxx::com_pointer<IDataObject> hDrop;
+	EXPECT_HRESULT_SUCCEEDED(cxx::MakeDataObject(&hDrop, targetPath));
+	EXPECT_THAT(hDrop, NotNull());
+
+	auto pOle32 = (MockOle32*)Ole32::getInstance();
+	EXPECT_CALL(*pOle32, OleGetClipboard(_))
+		.WillOnce(Invoke([&hDrop] (
+			LPDATAOBJECT* ppDataObject
+		)
+		{
+			*ppDataObject = hDrop;
+
+			hDrop->AddRef();
+
+			return S_OK;
+		}));
+
+	auto pUser32 = (MockUser32*)User32::getInstance();
+	EXPECT_CALL(*pUser32, MessageBeep(MB_ICONERROR))
+		.WillOnce(Return(MB_OK));
+
+	ExecEditorCommand(F_PASTE);
+	EXPECT_THAT(GetAllText(), StrEq(L"11\r\n22\r\n33\r\n"));
+}
+
+/*!
  * コマンド：矩形貼り付け(クリップボードから貼り付け)
  */
 TEST_F(EditWndTest, Command_PASTEBOX001)
@@ -8435,6 +8471,36 @@ TEST_F(EditWndTest, ShowDlgReplace101)
 
 	// キューに溜まるメッセージを処理する
 	RunMessageLoop();
+}
+
+/*!
+ * 置換ダイアログの表示テスト
+ *
+ * 置換後の欄には、検索語の履歴ではなく、置換後の履歴の先頭が入る(#3057)
+ */
+TEST_F(EditWndTest, ShowDlgReplace102)
+{
+	// 他のウィンドウで置換した後と同じく、履歴のほうがダイアログの覚えているものより新しい状態にする
+	CSearchKeywordManager().AddToSearchKeyArr(L"searched");
+	CSearchKeywordManager().AddToReplaceKeyArr(L"replaced");
+
+	auto& dlg = pcEditWnd->m_cDlgReplace;
+	dlg.m_strText2 = L"before";
+	dlg.m_nReplaceKeySequence = GetDllShareData().m_Common.m_sSearch.m_nReplaceKeySequence - 1;
+
+	// 表示されたダイアログをキャンセルボタンで閉じる
+	dialog::ModalDialogCloser closer(L"置換");
+
+	ExecEditorCommand(F_REPLACE_DIALOG);
+
+	// キューに溜まるメッセージを処理する
+	RunMessageLoop();
+
+	EXPECT_THAT(dlg.m_strText2, StrEq(L"replaced"));
+
+	// 設定を元に戻す
+	GetDllShareData().m_sSearchKeywords.m_aSearchKeys.clear();
+	GetDllShareData().m_sSearchKeywords.m_aReplaceKeys.clear();
 }
 
 #endif // if defined(_MSC_VER) &&  defined(_DEBUG)
