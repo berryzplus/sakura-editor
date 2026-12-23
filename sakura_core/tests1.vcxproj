@@ -181,7 +181,9 @@
     <ClCompile Include="..\src\test\cpp\tests1\test-cesi.cpp" />
     <ClCompile Include="..\src\test\cpp\tests1\test-charset.cpp" />
     <ClCompile Include="..\src\test\cpp\tests1\test-format.cpp" />
-    <ClCompile Include="..\src\test\cpp\tests1\test-grep-cmdline.cpp" />
+    <ClCompile Include="..\src\test\cpp\tests1\test-grep-cmdline.cpp">
+      <AdditionalOptions>/bigobj %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
     <ClCompile Include="..\src\test\cpp\tests1\test-grep-dialog.cpp" />
     <ClCompile Include="..\src\test\cpp\tests1\test-grep-exclude-regex.cpp" />
     <ClCompile Include="..\src\test\cpp\tests1\test-grep-newwindow.cpp" />
@@ -290,9 +292,6 @@
   </ItemGroup>
   <Target Name="GenerateTests1ExeManifest" BeforeTargets="ResourceCompile">
     <Exec Command="%22$(CMakeExe)%22 --build %22$(CMakeToolsPath)%22 --config $(Configuration) --target generate_tests1_exe_manifest -- /nologo" />
-  </Target>
-  <Target Name="CopyMiniz" Condition="!Exists('$(CMakeToolsBuildDir)include\miniz-cpp\zip_file.hpp')" BeforeTargets="ClCompile">
-    <Exec Command="pwsh -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -Command &quot;[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false); &amp; '$(CMakeExe)' --build '$(CMakeToolsPath)' --config $(Configuration) --target generate_miniz -- /nologo&quot;" StdOutEncoding="UTF-8" ConsoleToMSBuild="true" />
   </Target>
   <Target Name="GeneratePpaStub" BeforeTargets="ClCompile">
     <Exec Command="pwsh -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -Command &quot;[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false); &amp; '$(CMakeExe)' --build '$(CMakeToolsPath)' --config $(Configuration) --target ppa_stub -- /nologo&quot;" StdOutEncoding="UTF-8" ConsoleToMSBuild="true" />

@@ -40,7 +40,7 @@ jobs:
           submodules: true
 
       - name: Set up MSYS2
-        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with:
           msystem: UCRT64
           update: true
@@ -110,6 +110,7 @@ jobs:
     env:
       BuildPlatform: MinGW
       Configuration: ${{ matrix.configuration }}
+      BUILD_DIR: build/MinGW
 
     steps:
       - name: Checkout repository
@@ -153,7 +154,7 @@ jobs:
           echo "C:\Program Files\OpenCppCoverage" >> $env:GITHUB_PATH
 
       - name: Set up MSYS2
-        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with:
           msystem: UCRT64
           update: true
@@ -212,7 +213,10 @@ jobs:
         id: run_unit_tests
         continue-on-error: true
         timeout-minutes: ${{ env.Configuration == 'Debug' && 90 || 30 }}  # 指定時間を越えたら打ち切る。値は暫定。
-        run: ./build-gnu.bat ${{ env.BuildPlatform }} ${{ env.Configuration }}
+        run: |
+          python src/main/py/run_ctest.py \
+            --test-dir ${{ env.BUILD_DIR }} \
+            --config ${{ env.Configuration }}
 
       - name: Try gdb backtrace on test failure
         if: steps.run_unit_tests.outcome == 'failure' && env.Configuration != 'Release'
