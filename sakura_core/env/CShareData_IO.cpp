@@ -156,8 +156,8 @@ bool CShareData_IO::ShareData_IO_2( bool bRead )
 				lL = 0;
 			}
 
-			const auto dwMS = MAKELONG(mL, mH);
-			const auto dwLS = MAKELONG(lL, lH);
+			const DWORD dwMS = MAKELONG(mL, mH);
+			const DWORD dwLS = MAKELONG(lL, lH);
 			if (dwMS < pShareData->m_sVersion.m_dwProductVersionMS ||
 				dwMS == pShareData->m_sVersion.m_dwProductVersionMS && dwLS < pShareData->m_sVersion.m_dwProductVersionLS)
 			{
