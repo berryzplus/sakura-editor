@@ -5611,6 +5611,29 @@ TEST_F(EditWndTest, COutputAdapter_IsActiveDebugWindow001)
 }
 
 /*!
+ * @brief ツールバー検索コンボボックスのテスト
+ */
+TEST_F(EditWndTest, CMainToolBar_SearchBox101)
+{
+	using WindowHolder = cxx::ResourceHolder<&::DestroyWindow>;
+
+	const auto hInstance = ::GetModuleHandleW(nullptr);
+	const auto hWnd = ::CreateWindowExW(0, WC_COMBOBOX, L"test", 0, 1, 1, 1, 1, HWND(nullptr), HMENU(nullptr), hInstance, nullptr);
+
+	WindowHolder windowHolder{ hWnd };
+
+	auto& cToolBar = pcEditWnd->m_cToolbar;
+	auto& cSearchBox = cToolBar.GetSearchBox();
+	cSearchBox.AttachWnd(hWnd);
+
+	FORWARD_WM_KEYDOWN(hWnd, VK_RETURN, 0, 0, ::PostMessageW);
+
+	FORWARD_WM_KEYDOWN(hWnd, VK_TAB, 0, 0, ::PostMessageW);
+
+	BlockingHook(nullptr);
+}
+
+/*!
  * 機能が利用可能ではない場合、しれっと非ゼロを返す仕様のテスト
  */
 TEST_F(EditWndTest, CViewCommander_HandleCommand101)

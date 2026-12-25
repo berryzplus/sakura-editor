@@ -87,6 +87,9 @@ public:
 
 	LRESULT DispatchEvent(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) override;
 
+	// テスト用
+	auto& GetSearchBox() noexcept { return m_SearchBox; }
+
 private:
 	CEditWnd*	m_pOwner;
 	HWND		m_hwndToolBar = nullptr;
