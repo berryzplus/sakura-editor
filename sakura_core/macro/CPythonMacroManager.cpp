@@ -231,6 +231,42 @@ std::vector<PyMethodDef> g_commandDescs;
 std::vector<std::string> g_functionNames;
 std::vector<PyMethodDef> g_functionDescs;
 
+/*!
+ * @brief Pythonオブジェクトをマクロ引数に変換する
+ *
+ * @param arg Pythonオブジェクト
+ * @param vt 宛先タイプ
+ * @return マクロ引数
+ * @throws std::system_error 宛先タイプが対象外だった場合
+ */
+_variant_t PyObjToMacroArg(PyObject* arg, const VARTYPE vt)
+{
+	USE_PYTHON_API(PyLong_AsLong);
+	USE_PYTHON_API(PyMem_Free);
+	USE_PYTHON_API(PyUnicode_AsWideCharString);
+
+	if (!arg) return {};
+
+	_variant_t varArg{};
+
+	if (VT_BSTR == vt) {
+		Py_ssize_t argLen = 0;
+		const auto pszArg = PyUnicode_AsWideCharString(arg, &argLen);
+		if (pszArg) {
+			_bstr_t bstrArg{ ::SysAllocStringLen(pszArg, UINT(argLen)), false};
+			varArg = bstrArg;
+			PyMem_Free(pszArg);
+		}
+	}
+	else if (VT_I4 == vt) {
+		const auto nArg = PyLong_AsLong(arg);
+		varArg = _variant_t(nArg, VT_I4);
+	}
+	else throw std::system_error(std::make_error_code(std::errc::not_supported), std::format("vt is {}", int(vt)));
+
+	return varArg;
+}
+
 PyObject* handleCommand(PyObject* self, PyObject* args)
 {
 	USE_PYTHON_API(Py_GetConstant);
@@ -297,12 +333,9 @@ PyObject* handleFunction(PyObject* self, PyObject* args)
 	USE_PYTHON_API(PyCapsule_GetPointer);
 	USE_PYTHON_API(PyErr_BadArgument);
 	USE_PYTHON_API(PyErr_NoMemory);
-	USE_PYTHON_API(PyLong_AsLong);
 	USE_PYTHON_API(PyLong_FromLong);
-	USE_PYTHON_API(PyMem_Free);
 	USE_PYTHON_API(PyTuple_GetItem);
 	USE_PYTHON_API(PyTuple_Size);
-	USE_PYTHON_API(PyUnicode_AsWideCharString);
 	USE_PYTHON_API(PyUnicode_FromWideChar);
 
 	const auto pDesc = (const PyMethodDef*) PyCapsule_GetPointer(self, nullptr);
@@ -326,23 +359,18 @@ PyObject* handleFunction(PyObject* self, PyObject* args)
 			break;
 		}
 
-		const VARTYPE varType = info->m_varArguments[i];
+		const VARTYPE vt = info->m_varArguments[i];
 
-		if (VT_BSTR == varType) {
-			Py_ssize_t argLen = 0;
-			const auto pszArg = PyUnicode_AsWideCharString(arg, &argLen);
-			if (!pszArg) break;
-			_bstr_t bstrArg{ ::SysAllocStringLen(pszArg, UINT(argLen)), false};
-			varArgs.emplace_back(bstrArg);
-			PyMem_Free(pszArg);
+		try
+		{
+			auto varArg = PyObjToMacroArg(arg, vt);
+			varArgs.emplace_back(varArg);
 		}
-		else if (VT_I4 == varType) {
-			const auto nArg = PyLong_AsLong(arg);
-			varArgs.emplace_back(nArg, VT_I4);
-		}
-		else {
+		catch (const std::system_error&) {
 			PyErr_BadArgument();
-			break;
+		}
+		catch (const std::bad_alloc&) {
+			PyErr_NoMemory();
 		}
 	}
 
