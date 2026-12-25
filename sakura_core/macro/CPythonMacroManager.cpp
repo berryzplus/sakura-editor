@@ -232,6 +232,34 @@ std::vector<std::string> g_functionNames;
 std::vector<PyMethodDef> g_functionDescs;
 
 /*!
+ * @brief マクロ引数をPythonオブジェクトに変換する
+ *
+ * @param varArg マクロ引数
+ * @return Pythonオブジェクト
+ * @throws std::system_error マクロ引数のタイプが対象外だった場合
+ */
+PyObject* MacroArgToPyObj(const _variant_t& varArg)
+{
+	USE_PYTHON_API(PyLong_FromLong);
+	USE_PYTHON_API(PyUnicode_FromWideChar);
+
+	PyObject* retObj = nullptr;
+	if (const auto vt = varArg.vt;
+		VT_I4 == vt)
+	{
+		retObj = PyLong_FromLong( varArg.lVal );
+	}
+	else if (VT_BSTR == vt)
+	{
+		const auto bstrVal = _bstr_t(varArg.bstrVal);
+		retObj = PyUnicode_FromWideChar(bstrVal, bstrVal.length());
+	}
+	else throw std::system_error(std::make_error_code(std::errc::not_supported), std::format("vt is {}", int(vt)));
+
+	return retObj;
+}
+
+/*!
  * @brief Pythonオブジェクトをマクロ引数に変換する
  *
  * @param arg Pythonオブジェクト
@@ -333,10 +361,8 @@ PyObject* handleFunction(PyObject* self, PyObject* args)
 	USE_PYTHON_API(PyCapsule_GetPointer);
 	USE_PYTHON_API(PyErr_BadArgument);
 	USE_PYTHON_API(PyErr_NoMemory);
-	USE_PYTHON_API(PyLong_FromLong);
 	USE_PYTHON_API(PyTuple_GetItem);
 	USE_PYTHON_API(PyTuple_Size);
-	USE_PYTHON_API(PyUnicode_FromWideChar);
 
 	const auto pDesc = (const PyMethodDef*) PyCapsule_GetPointer(self, nullptr);
 	ptrdiff_t idx = pDesc - &g_functionDescs[0];
@@ -391,20 +417,7 @@ PyObject* handleFunction(PyObject* self, PyObject* args)
 			DEBUG_TRACE(L"CMacro::HandleFunction failed, EFunctionCode: %d\n", info->m_nFuncID);
 		}
 
-		std::wstring str;
-		_bstr_t bstrVal;
-		switch (varResult.vt) {
-		case VT_I4:
-			retObj = PyLong_FromLong(varResult.lVal);
-			break;
-		case VT_BSTR:
-			bstrVal = varResult;
-			retObj = PyUnicode_FromWideChar(bstrVal, bstrVal.length());
-			break;
-		default:
-			assert(false);
-			break;
-		}
+		retObj = MacroArgToPyObj(varResult);
 	}
 	catch (const std::bad_alloc&) {
 		PyErr_NoMemory();
