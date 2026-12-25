@@ -45,15 +45,18 @@ LRESULT CALLBACK CMainToolBar::SearchBox::GetMsgProc(
 		if (const auto hWndSearchBox = searchBox.GetHwnd();
 			::IsDialogMessageW(hWndSearchBox, msg))
 		{
+			if (WM_KEYDOWN == msg->message)
+			{
+				const auto vk = UINT(msg->wParam);
+				const auto cRepeat = int(LOWORD(msg->lParam));
+				const auto flags = UINT(HIWORD(msg->lParam));
+				searchBox.ProcSearchBox(vk, cRepeat, flags);
+			}
+
 			// 処理済みのメッセージを無効化する
 			msg->message = WM_NULL;
 			msg->wParam = 0;
 			msg->lParam = 0;
-
-			if (WM_KEYDOWN == msg->message)
-			{
-				searchBox.EatMessage(msg->wParam, LOWORD(msg->lParam), HIWORD(msg->lParam));
-			}
 		}
 	}
 
@@ -595,7 +598,7 @@ void CMainToolBar::SearchBox::OnDestroy(HWND hWnd)
 }
 
 /*! 検索ボックスでの処理 */
-void CMainToolBar::SearchBox::EatMessage(UINT vk, int cRepeat, UINT flags) const
+void CMainToolBar::SearchBox::ProcSearchBox(UINT vk, int cRepeat, UINT flags) const
 {
 	UNREFERENCED_PARAMETER(cRepeat);
 	UNREFERENCED_PARAMETER(flags);

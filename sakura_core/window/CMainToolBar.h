@@ -51,7 +51,7 @@ public:
 
 		void	OnDestroy(HWND hWnd) override;
 
-		void	EatMessage(UINT vk, int cRepeat, UINT flags) const;
+		void	ProcSearchBox(UINT vk, int cRepeat, UINT flags) const;
 
 		CMainToolBar& m_This;
 
