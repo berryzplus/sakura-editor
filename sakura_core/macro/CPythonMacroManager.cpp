@@ -599,6 +599,15 @@ bool wide2utf8(std::string& utf8, const WCHAR* psz)
 	return true;
 }
 
+/*!
+ * @brief マクロファイルを読み込む
+ *
+ * Pythonスクリプトの標準的な文字コードはUTF-8（BOMなし）。
+ *
+ * サクラエディタは簡易文字コード判別に「UTF-8 BOMの有無」を使うが、
+ * BOMなし UTF-8 がPython標準なので齟齬が生じてしまう。、
+ * 
+ */
 BOOL CPythonMacroManager::LoadKeyMacro(
 	HINSTANCE hInstance [[maybe_unused]],
 	const WCHAR* pszPath
@@ -606,14 +615,16 @@ BOOL CPythonMacroManager::LoadKeyMacro(
 {
 	// CTextInputStream は UTF-8 BOM がないファイルを SJIS とみなしてしまうので使わない
 	FILE* f = nullptr;
-	if (::_wfopen_s(&f, pszPath, L"rb")) {
+	if (0 != ::_wfopen_s(&f, pszPath, L"rb") ||
+		!f)
+	{
 		ResetReady();
 		return FALSE;
 	}
 
 	m_wstrPath = pszPath;
 	wide2utf8(m_strPath, pszPath);
-	long sz = _filelength(_fileno(f));
+	const auto sz = _filelength(_fileno(f));
 	m_strMacro.resize(sz);
 	fread(&m_strMacro[0], 1, sz, f);
 	fclose(f);
