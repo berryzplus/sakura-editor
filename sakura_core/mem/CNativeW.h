@@ -131,9 +131,9 @@ public:
 	 *
 	 * explicitを付けないのはC++の作法に照らして適切でない。
 	 *
-	 * @param source [in, opt] 文字列
+	 * @param source [in] 文字列
 	 */
-	/* implicit */ CNativeW(_In_opt_z_ LPCWSTR source)
+	explicit CNativeW(std::wstring_view source)
 	{
 		SetString(source);
 	}
@@ -142,17 +142,17 @@ public:
 	 * @brief 文字列をコピーして構築する
 	 *
 	 * @tparam A [in] コピーする文字列の型（文字列参照に変換できる型）
-	 * @param source [in] コピーする文字列
+	 * @param source [in, opt] コピーする文字列
 	 */
 	template<basis::NullTerminatedStringConstructible<WCHAR> A>
-	explicit CNativeW(const A& source)
+		requires (!std::is_same_v<A, std::wstring_view>)
+	/* implicit */ CNativeW(const A& source)
 	{
 		// 入力元をNUL終端文字列とみなす
-		const auto szText = cxx::NullTerminatedString<WCHAR>{ source };
+		const auto _Source = cxx::NullTerminatedString<WCHAR>{ source };
 
-		// 入力元を文字列として扱う
-		const auto text = static_cast<std::wstring_view>(szText);
-		SetString(text.data(), text.length());
+		// 文字列バージョンを呼び出す
+		SetString(_Source.str());
 	}
 
 	CNativeW( const wchar_t* pData, size_t nDataLen ); //!< nDataLenは文字単位。
@@ -203,14 +203,31 @@ public:
 	/*!
 	 * @brief バッファの内容を置き換える
 	 *
-	 * @param pszData [in, opt] コピーする文字列
+	 * @param data [in] コピーする文字列
 	 */
-	void SetString(_In_opt_z_ LPCWSTR pszData)
+	void SetString(std::wstring_view data)
 	{
-		if (pszData) {
-			std::wstring_view data(pszData);
-			SetString(data.data(), data.length());
-		}
+		SetString(data.data(), data.length());
+	}
+
+	/*!
+	 * @brief バッファの内容を置き換える
+	 *
+	 * @param data [in, opt] コピーする文字列
+	 */
+	template<basis::NullTerminatedStringConstructible<WCHAR> A>
+		requires (!std::is_same_v<A, std::wstring_view>)
+	void SetString(const A& data)
+	{
+		// 入力元をNUL終端文字列とみなす
+		const auto _Data = cxx::NullTerminatedString<WCHAR>{ data };
+
+		if (const auto optStr = _Data.optStr();
+			optStr.has_value())
+		{
+			// 文字列バージョンを呼び出す
+			SetString(_Data.str());
+		}1
 		else {
 			Reset();
 		}
@@ -419,6 +436,22 @@ public:
 
 	void Replace( std::wstring_view strFrom, std::wstring_view strTo );   //!< 文字列置換
 	void Replace( const wchar_t* pszFrom, size_t nFromLen, const wchar_t* pszTo, size_t nToLen );   //!< 文字列置換
+
+	/*!
+	 * @brief バッファの内容を置き換える
+	 *
+	 * @tparam A [in] 代入する文字列の型（NUL終端文字列に変換できる型）
+	 * @param rhs [in, opt] 代入する文字列
+	 * @return 自分自身への参照
+	 * @throws std::overflow_error 文字列が長過ぎて入り切らない場合。
+	 */
+	template <basis::NullTerminatedStringConstructible<WCHAR> A>
+	constexpr Me& operator = (const A& rhs)
+	{
+		SetString(data);
+
+		return *this;
+	}
 
 	/*!
 	 * @brief バッファの最後にデータを追加する
