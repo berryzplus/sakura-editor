@@ -2322,6 +2322,44 @@ TEST_F(EditWndTest, DISABLED_OnInitMenuPopup101)	// パラメーター不正の�
 	pcEditWnd->DispatchEvent(hWndEdit, WM_INITMENUPOPUP, 0L, 0L);
 }
 
+/*!
+ * @brief ステータスバーオーナードローのテスト
+ *
+ * マクロ記録中は REC を太字で描画する
+ */
+TEST_F(EditWndTest, OnDrawItem101)
+{
+	using WindowHolder = cxx::ResourceHolder<&::DestroyWindow>;
+	using WindowDcHolder = cxx::ResourceHolder<&::ReleaseDC>;
+
+	const auto hInstance = ::GetModuleHandleW(nullptr);
+	const auto hWnd = ::CreateWindowExW(0, WC_STATICW, L"REC", 0, 1, 1, 1, 1, HWND(nullptr), HMENU(nullptr), hInstance, nullptr);
+
+	WindowHolder windowHolder{ hWnd };
+
+	pcEditWnd->m_cStatusBar.AttachWnd(hWnd);
+
+	WindowDcHolder hdc{ hWnd };
+	hdc = ::GetWindowDC(hWnd);
+
+	DRAWITEMSTRUCT dis{};
+	dis.CtlID = IDW_STATUSBAR;
+	dis.CtlType = ODT_STATIC;
+	dis.itemID = 5;
+	dis.hDC = hdc;
+
+	const auto bRecordingKeyMacro_Old = GetDllShareData().m_sFlags.m_bRecordingKeyMacro;
+
+	GetDllShareData().m_sFlags.m_bRecordingKeyMacro = true;
+
+	HWND hWndEdit = nullptr;
+	FORWARD_WM_DRAWITEM(hWndEdit, &dis, pcEditWnd->DispatchEvent);
+
+	GetDllShareData().m_sFlags.m_bRecordingKeyMacro = bRecordingKeyMacro_Old;
+
+	BlockingHook(nullptr);
+}
+
 TEST_F(EditWndTest, OnDropFiles101)
 {
 	HWND hWndEdit = nullptr;

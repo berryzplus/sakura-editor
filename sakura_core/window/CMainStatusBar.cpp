@@ -189,6 +189,7 @@ void CMainStatusBar::CreateStatusBar()
 void CMainStatusBar::DestroyStatusBar()
 {
 	::DestroyWindow( m_hwndStatusBar );
+	m_hwndStatusBar = nullptr;
 
 	if( nullptr != m_pOwner->m_cFuncKeyWnd.GetHwnd() ){
 		bool bSizeBox;
@@ -339,8 +340,6 @@ void CMainStatusBar::OnDestroy(HWND hWnd)
 	}
 
 	Base::OnDestroy(hWnd);
-
-	m_hwndStatusBar = nullptr;
 }
 
 void CMainStatusBar::OnDrawItem(HWND hWnd, const DRAWITEMSTRUCT* lpdis)
