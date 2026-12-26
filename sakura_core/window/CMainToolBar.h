@@ -14,7 +14,6 @@
 #include "window/CCustomizedWnd.hpp"
 
 class CEditWnd;
-class CImageListMgr;
 
 /*!
  * @brief メインツールバー
@@ -101,7 +100,6 @@ private:
 
 	SearchBox	m_SearchBox{ *this };
 
-	CImageListMgr*			m_pcIcons = nullptr;
 	HIMAGELIST				m_hImageList = nullptr;
 	HIMAGELIST				m_hDisabledImageList = nullptr;
 };

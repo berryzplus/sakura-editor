@@ -65,7 +65,6 @@ LRESULT CALLBACK CMainToolBar::SearchBox::GetMsgProc(
 
 CMainToolBar::CMainToolBar(CEditWnd* pOwner)
 	: m_pOwner(pOwner)
-	, m_pcIcons(&pOwner->GetIcons())
 {
 }
 
@@ -234,13 +233,13 @@ void CMainToolBar::CreateToolBar( void )
 				HBITMAP hBMP;
 				{
 					hBMP = ::CreateDIBSection(hdc, &bminfo, DIB_RGB_COLORS, (void**)&pBits, nullptr, 0);
-					m_pcIcons->DrawToolIcon(pBits, tbbItem.iBitmap, true, cxSmIcon, cySmIcon);
+					GetEditWnd().GetIcons().DrawToolIcon(pBits, tbbItem.iBitmap, true, cxSmIcon, cySmIcon);
 					ImageList_Add(m_hImageList, hBMP, nullptr);
 					::DeleteObject(hBMP);
 				}
 				{
 					hBMP = ::CreateDIBSection(hdc, &bminfo, DIB_RGB_COLORS, (void**)&pBits, nullptr, 0);
-					m_pcIcons->DrawToolIcon(pBits, tbbItem.iBitmap, false, cxSmIcon, cySmIcon);
+					GetEditWnd().GetIcons().DrawToolIcon(pBits, tbbItem.iBitmap, false, cxSmIcon, cySmIcon);
 					auto ret = ImageList_Add(m_hDisabledImageList, hBMP, nullptr);
 					tbbItem.iBitmap = ret;
 					::DeleteObject(hBMP);
