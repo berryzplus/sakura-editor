@@ -520,10 +520,9 @@ void CMainToolBar::OnDestroy(HWND hWnd)
 		GetEditWnd().SetCurrentFocus(0);
 	}
 
-	// 2006.06.17 ryoji Rebar を破棄する
-	if( m_hwndReBar )
+	if (m_hwndReBar)
 	{
-		::DestroyWindow( m_hwndReBar );
+		::DestroyWindow(m_hwndReBar);
 		m_hwndReBar = nullptr;
 	}
 
