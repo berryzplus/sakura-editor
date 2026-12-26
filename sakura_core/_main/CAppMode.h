@@ -9,8 +9,8 @@
 #define SAKURA_CAPPMODE_797AE845_5323_4D8A_A263_C534249DBB1C_H_
 #pragma once
 
-#include "util/design_template.h"
 #include "doc/CDocListener.h"
+#include "util/design_template.h"
 
 class CAppMode final : public TSakuraSingleton<CAppMode>, public CDocListenerEx{ //###仮
 public:
@@ -24,7 +24,7 @@ public:
 	//イベント
 	void OnAfterSave(const SSaveInfo& sSaveInfo) override;
 
-protected:
+private:
 	void _SetDebugMode(bool bDebugMode){ m_bDebugMode = bDebugMode; }
 
 public:

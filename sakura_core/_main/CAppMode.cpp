@@ -1,13 +1,14 @@
 ﻿/*! @file */
 /*
-	Copyright (C) 2018-2022, Sakura Editor Organization
+	Copyright (C) 2018-2026, Sakura Editor Organization
 
 	SPDX-License-Identifier: Zlib
 */
 #include "StdAfx.h"
-#include "CAppMode.h"
-#include "window/CEditWnd.h"
+#include "_main/CAppMode.h"
+
 #include "env/CSakuraEnvironment.h"
+#include "window/CEditWnd.h"
 
 void CAppMode::OnAfterSave([[maybe_unused]] const SSaveInfo& sSaveInfo)
 {
