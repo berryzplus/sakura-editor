@@ -425,10 +425,8 @@ void CMainToolBar::DestroyToolBar( void )
 	@date 2008.10.05 nasukoji ツールバー更新部分を外に出した
 	@date 2012.11.29 aroka OnTimerから分離したときのバグ修正
 */
-void CMainToolBar::OnToolbarTimer( void )
+void CMainToolBar::OnToolbarTimer()
 {
-	// 2012.11.29 aroka ここではカウントアップ不要
-	//m_pOwner->IncrementTimerCount(10);
 	UpdateToolbar();	// 2008.09.23 nasukoji	ツールバーの表示を更新する
 }
 
@@ -439,38 +437,44 @@ void CMainToolBar::OnToolbarTimer( void )
 	
 	@date 2008.10.05 nasukoji
 */
-void CMainToolBar::UpdateToolbar( void )
+void CMainToolBar::UpdateToolbar()
 {
 	// 印刷プレビュー中なら、何もしない。
 	if( m_pOwner->IsInPreviewMode() )return;
 	
 	// ツールバーの状態更新
-	if( m_hwndToolBar )
+	if( !m_hwndToolBar ) return;
+
+	const auto pShareData = GetDllShareDataPtr();
+	if (!pShareData) return;
+
+	const auto& sToolBar = pShareData->m_Common.m_sToolBar;
+
+	for( int i = 0; i < sToolBar.m_nToolBarButtonNum; ++i )
 	{
-		for( int i = 0; i < GetDllShareData().m_Common.m_sToolBar.m_nToolBarButtonNum; ++i )
+		const auto buttonId = sToolBar.m_nToolBarButtonIdxArr[i];
+		auto tbButton = m_pOwner->GetMenuDrawer().getButton( buttonId );
+
+		const auto state = ApiWrap::Toolbar_GetState( m_hwndToolBar, tbButton.idCommand );
+		if (-1 == state) continue;
+
+		WORD stateToSet = WORD(state) & ~(TBSTATE_ENABLED | TBSTATE_CHECKED);
+
+		// 機能が利用可能か調べる
+		if( IsFuncEnable( GetDocument(), pShareData, (EFunctionCode)tbButton.idCommand ) )
 		{
-			TBBUTTON tbb = m_pOwner->GetMenuDrawer().getButton(
-				GetDllShareData().m_Common.m_sToolBar.m_nToolBarButtonIdxArr[i]
-			);
-			int state = ApiWrap::Toolbar_GetState( m_hwndToolBar, tbb.idCommand );
-			if( state != -1 )
-			{
-				WORD stateToSet = state & ~(TBSTATE_ENABLED | TBSTATE_CHECKED);
-				// 機能が利用可能か調べる
-				if( IsFuncEnable( m_pOwner->GetDocument(), &GetDllShareData(), (EFunctionCode)tbb.idCommand ) )
-				{
-					stateToSet |= TBSTATE_ENABLED;
-				}
-				// 機能がチェック状態か調べる
-				if( IsFuncChecked( m_pOwner->GetDocument(), &GetDllShareData(), (EFunctionCode)tbb.idCommand ) )
-				{
-					stateToSet |= TBSTATE_CHECKED;
-				}
-				if( state != stateToSet )
-				{
-					ApiWrap::Toolbar_SetState( m_hwndToolBar, tbb.idCommand, stateToSet );
-				}
-			}
+			stateToSet |= TBSTATE_ENABLED;
+		}
+
+		// 機能がチェック状態か調べる
+		if( IsFuncChecked( GetDocument(), pShareData, (EFunctionCode)tbButton.idCommand ) )
+		{
+			stateToSet |= TBSTATE_CHECKED;
+		}
+
+		if( state != stateToSet )
+		{
+			ApiWrap::Toolbar_SetState( m_hwndToolBar, tbButton.idCommand, stateToSet );
 		}
 	}
 }

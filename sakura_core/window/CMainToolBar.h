@@ -70,8 +70,8 @@ public:
 	void DestroyToolBar( void );	//!< ツールバー破棄
 
 	//イベント
-	void OnToolbarTimer( void );	//!< タイマーの処理 20060128 aroka
-	void UpdateToolbar( void );		//!< ツールバーの表示を更新する		// 2008.09.23 nasukoji
+	void	OnToolbarTimer();		//!< タイマーの処理 20060128 aroka
+	void	UpdateToolbar();		//!< ツールバーの表示を更新する		// 2008.09.23 nasukoji
 
 	//共有データとの同期
 	void AcceptSharedSearchKey();
