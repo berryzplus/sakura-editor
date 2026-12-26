@@ -520,6 +520,23 @@ SGetTextResult CMainToolBar::GetSearchKey() const
 	return apiwrap::GetDlgItemTextW(hWnd, F_SEARCH_BOX);
 }
 
+/*!
+ * @brief ツールバーの検索ボックスにフォーカスを移動する.
+ * 
+ * @date 2006.06.04 yukihane 新規作成
+ */
+void CMainToolBar::SetFocusSearchBox() const
+{
+	const auto hWndSearchBox = m_SearchBox.GetHwnd();
+	if (!hWndSearchBox) return;
+	::SetFocus(hWndSearchBox);
+}
+
+/*!
+ * @brief ツールバーの検索ボックスの検索キーを更新する.
+ * 
+ * @return 更新に成功した場合は true, それ以外は false
+ */
 bool CMainToolBar::UpdateSearchKey() const
 {
 	auto result = GetSearchKey();
@@ -537,17 +554,6 @@ bool CMainToolBar::UpdateSearchKey() const
 	view.ChangeCurRegexp();
 
 	return true;
-}
-
-/*!
-ツールバーの検索ボックスにフォーカスを移動する.
-	@date 2006.06.04 yukihane 新規作成
-*/
-void CMainToolBar::SetFocusSearchBox( void ) const
-{
-	if (const auto hWndSearchBox = m_SearchBox.GetHwnd()) {
-		::SetFocus(hWndSearchBox);
-	}
 }
 
 void CMainToolBar::OnDestroy(HWND hWnd)

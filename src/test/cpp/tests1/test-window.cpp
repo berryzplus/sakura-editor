@@ -5626,6 +5626,8 @@ TEST_F(EditWndTest, CMainToolBar_SearchBox101)
 	auto& cSearchBox = cToolBar.GetSearchBox();
 	cSearchBox.AttachWnd(hWnd);
 
+	cToolBar.SetFocusSearchBox();
+
 	FORWARD_WM_KEYDOWN(hWnd, VK_RETURN, 0, 0, ::PostMessageW);
 
 	FORWARD_WM_KEYDOWN(hWnd, VK_TAB, 0, 0, ::PostMessageW);
