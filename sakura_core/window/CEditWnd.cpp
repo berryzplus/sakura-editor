@@ -2082,14 +2082,13 @@ void CEditWnd::OnCommand( WORD wNotifyCode, WORD wID , HWND hwndCtl )
 			m_nCurrentFocus = 0;
 			//フォーカスがはずれたときに検索キーにしてしまう。
 			//検索キーワードを取得
-			std::wstring	strText;
-			if( m_cToolbar.GetSearchKey(strText) )	//キー文字列がある
+			if (auto result = m_cToolbar.GetSearchKey())	//キー文字列がある
 			{
 				//検索キーを登録
-				if( strText.length() < _MAX_PATH ){
-					CSearchKeywordManager().AddToSearchKeyArr( strText.c_str() );
+				if (result.buffer.length() < _MAX_PATH ){
+					CSearchKeywordManager().AddToSearchKeyArr(result.c_str());
 				}
-				GetActiveView().m_strCurSearchKey = std::move(strText);
+				GetActiveView().m_strCurSearchKey = std::move(result.buffer);
 				GetActiveView().m_bCurSearchUpdate = true;
 				GetActiveView().ChangeCurRegexp();
 			}

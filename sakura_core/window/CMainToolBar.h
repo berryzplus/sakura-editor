@@ -11,6 +11,7 @@
 
 #include "cxx/ResourceHolder.hpp"
 #include "recent/CRecentSearch.h"
+#include "util/window.h"
 #include "window/CCustomizedWnd.hpp"
 
 class CEditWnd;
@@ -23,6 +24,8 @@ private:
 	using FontHolder = cxx::ResourceHolder<&::DeleteObject, HFONT>;
 	using MemDcHolder = cxx::ResourceHolder<&::DeleteDC>;
 	using SelectionHolder = cxx::ResourceHolder<&::SelectObject>;
+
+	using SGetTextResult = apiwrap::SGetTextResult;
 
 	using Base = CCustomizedWnd;
 	using Me = CMainToolBar;
@@ -79,7 +82,7 @@ public:
 
 	HWND	GetSearchHwnd() const noexcept { return m_SearchBox.GetHwnd(); }
 
-	size_t GetSearchKey(std::wstring& buffer); //!< 検索キーを取得。戻り値は検索キーの文字数。
+	SGetTextResult	GetSearchKey() const;
 
 	//操作
 	void SetFocusSearchBox( void ) const;		/* ツールバー検索ボックスへフォーカスを移動 */	// 2006.06.04 yukihane

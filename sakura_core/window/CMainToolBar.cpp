@@ -4,7 +4,7 @@
 	Copyright (C) 2008, kobake
 	Copyright (C) 2010, Uchi, Moca
 	Copyright (C) 2012, aroka, Uchi
-	Copyright (C) 2018-2022, Sakura Editor Organization
+	Copyright (C) 2018-2026, Sakura Editor Organization
 
 	SPDX-License-Identifier: Zlib
 */
@@ -20,6 +20,8 @@
 #include "apiwrap/StdControl.h"
 #include "CSelectLang.h"
 #include "apiwrap/DarkMode.h"
+
+using SGetTextResult = apiwrap::SGetTextResult;
 
 /*!
  * @brief ツールバーの検索ボックスを表示しているときのフック処理
@@ -482,22 +484,21 @@ void CMainToolBar::AcceptSharedSearchKey()
 		}else{
 			pszText = m_pOwner->GetActiveView().m_strCurSearchKey.c_str();
 		}
+
 		std::wstring strText;
-		GetSearchKey(strText);
-		if( 0 < nSize && 0 != strText.compare(pszText) ){
+		if (auto result = GetSearchKey();
+			0 < nSize &&
+			0 != result.buffer.compare(pszText))
+		{
 			::SetWindowText(hWndSearchBox, pszText);
 		}
 	}
 }
 
-size_t CMainToolBar::GetSearchKey(std::wstring& strText)
+SGetTextResult CMainToolBar::GetSearchKey() const
 {
-	if (const auto hWndSearchBox = m_SearchBox.GetHwnd()) {
-		ApiWrap::Wnd_GetText( hWndSearchBox, strText );
-	}else{
-		strText.clear();
-	}
-	return strText.length();
+	const auto hWnd = m_hwndToolBar;
+	return apiwrap::GetDlgItemTextW(hWnd, F_SEARCH_BOX);
 }
 
 /*!
@@ -612,18 +613,18 @@ void CMainToolBar::SearchBox::ProcSearchBox(UINT vk, int cRepeat, UINT flags) co
 	if (VK_RETURN == vk)  //リターンキー
 	{
 		//検索キーワードを取得
-		std::wstring strText;
-		if (m_This.GetSearchKey(strText) <= 0)	//キー文字列がある
+		auto result = m_This.GetSearchKey();
+		if (result)	//キー文字列がある
 		{
 			return;
 		}
 
-		if (strText.size() < _MAX_PATH) {
+		if (result.buffer.length() < _MAX_PATH) {
 			//検索キーを登録
-			CSearchKeywordManager().AddToSearchKeyArr(strText.c_str());
+			CSearchKeywordManager().AddToSearchKeyArr(result.c_str());
 		}
 
-		view.m_strCurSearchKey = std::move(strText);
+		view.m_strCurSearchKey = std::move(result.buffer);
 		view.m_bCurSearchUpdate = true;
 		view.ChangeCurRegexp();
 
