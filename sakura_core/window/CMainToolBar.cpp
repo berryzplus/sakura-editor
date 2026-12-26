@@ -390,35 +390,8 @@ void CMainToolBar::DestroyToolBar( void )
 {
 	if( m_hwndToolBar )
 	{
-		if (const auto hWndSearchBox = m_SearchBox.GetHwnd())
-		{
-			::DestroyWindow(hWndSearchBox);
-
-			GetEditWnd().SetCurrentFocus(0);
-		}
-
 		::DestroyWindow( m_hwndToolBar );
 		m_hwndToolBar = nullptr;
-
-		//if( m_cTabWnd.m_pOwner->GetHwnd() ) ::UpdateWindow( m_cTabWnd.m_pOwner->GetHwnd() );
-	}
-
-	// 2006.06.17 ryoji Rebar を破棄する
-	if( m_hwndReBar )
-	{
-		::DestroyWindow( m_hwndReBar );
-		m_hwndReBar = nullptr;
-	}
-
-	if (m_hImageList)
-	{
-		ImageList_Destroy(m_hImageList);
-		m_hImageList = nullptr;
-	}
-	if (m_hDisabledImageList)
-	{
-		ImageList_Destroy(m_hDisabledImageList);
-		m_hDisabledImageList = nullptr;
 	}
 
 	return;
@@ -537,6 +510,37 @@ void CMainToolBar::SetFocusSearchBox( void ) const
 	if (const auto hWndSearchBox = m_SearchBox.GetHwnd()) {
 		::SetFocus(hWndSearchBox);
 	}
+}
+
+void CMainToolBar::OnDestroy(HWND hWnd)
+{
+	if (const auto hWndSearchBox = m_SearchBox.GetHwnd())
+	{
+		::DestroyWindow(hWndSearchBox);
+
+		GetEditWnd().SetCurrentFocus(0);
+	}
+
+	// 2006.06.17 ryoji Rebar を破棄する
+	if( m_hwndReBar )
+	{
+		::DestroyWindow( m_hwndReBar );
+		m_hwndReBar = nullptr;
+	}
+
+	if (m_hImageList)
+	{
+		ImageList_Destroy(m_hImageList);
+		m_hImageList = nullptr;
+	}
+
+	if (m_hDisabledImageList)
+	{
+		ImageList_Destroy(m_hDisabledImageList);
+		m_hDisabledImageList = nullptr;
+	}
+
+	Base::OnDestroy(hWnd);
 }
 
 bool CMainToolBar::SearchBox::AttachWnd(

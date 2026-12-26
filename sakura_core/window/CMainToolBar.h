@@ -87,6 +87,8 @@ public:
 
 	LRESULT DispatchEvent(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) override;
 
+	void	OnDestroy(HWND hWnd) override;
+
 	// テスト用
 	auto& GetSearchBox() noexcept { return m_SearchBox; }
 
