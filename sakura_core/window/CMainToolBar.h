@@ -74,7 +74,7 @@ public:
 	void	UpdateToolbar();		//!< ツールバーの表示を更新する		// 2008.09.23 nasukoji
 
 	//共有データとの同期
-	void AcceptSharedSearchKey();
+	void	AcceptSharedSearchKey() const;
 
 	//取得
 	HWND GetToolbarHwnd() const{ return m_hwndToolBar; }

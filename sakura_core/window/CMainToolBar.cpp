@@ -480,41 +480,46 @@ void CMainToolBar::UpdateToolbar()
 }
 
 //検索ボックスを更新
-void CMainToolBar::AcceptSharedSearchKey()
+void CMainToolBar::AcceptSharedSearchKey() const
 {
-	if (const auto hWndSearchBox = m_SearchBox.GetHwnd())
-	{
-		int	i;
-		// 2013.05.28 Combo_ResetContentだとちらつくのでDeleteStringでリストだけ削除
-		while (ApiWrap::Combo_GetCount(hWndSearchBox) > 0) {
-			ApiWrap::Combo_DeleteString(hWndSearchBox, 0);
-		}
-		const CRecentSearch searchKeys{};
-		const auto nSize = searchKeys.GetItemCount();
-		for( i = 0; i < nSize; i++ )
-		{
-			ApiWrap::Combo_AddString( hWndSearchBox, searchKeys.GetItemText(i) );
-		}
-		const wchar_t* pszText;
-		if( (GetDllShareData().m_Common.m_sSearch.m_bInheritKeyOtherView
-			&& m_pOwner->GetActiveView().m_nCurSearchKeySequence < GetDllShareData().m_Common.m_sSearch.m_nSearchKeySequence)
-				|| 0 == m_pOwner->GetActiveView().m_strCurSearchKey.size() ){
-			if( 0 < nSize ){
-				pszText = CRecentSearch().GetItemText(0);
-			}else{
-				pszText = L"";
-			}
-		}else{
-			pszText = m_pOwner->GetActiveView().m_strCurSearchKey.c_str();
-		}
+	const auto pShareData = GetDllShareDataPtr();
+	if (!pShareData) return;
 
-		std::wstring strText;
-		if (auto result = GetSearchKey();
-			0 < nSize &&
-			0 != result.buffer.compare(pszText))
-		{
-			::SetWindowText(hWndSearchBox, pszText);
-		}
+	const auto& sSearch = pShareData->m_Common.m_sSearch;
+
+	const auto hWndSearchBox = m_SearchBox.GetHwnd();
+	if (!hWndSearchBox) return;
+
+	// 2013.05.28 Combo_ResetContentだとちらつくのでDeleteStringでリストだけ削除
+	while (ApiWrap::Combo_GetCount(hWndSearchBox) > 0) {
+		ApiWrap::Combo_DeleteString(hWndSearchBox, 0);
+	}
+	const CRecentSearch searchKeys{};
+	const auto nSize = searchKeys.GetItemCount();
+	for( int i = 0; i < nSize; i++ )
+	{
+		ApiWrap::Combo_AddString( hWndSearchBox, searchKeys.GetItemText(i) );
+	}
+
+	const auto& view = GetActiveView();
+
+	LPCWSTR pszText;
+	if (const auto& curSearchKey = view.m_strCurSearchKey;
+		curSearchKey.empty() ||
+		sSearch.m_bInheritKeyOtherView &&
+		view.m_nCurSearchKeySequence < sSearch.m_nSearchKeySequence)
+	{
+		pszText = CRecentSearch().GetItemText(0);
+	}
+	else
+	{
+		pszText = curSearchKey.c_str();
+	}
+
+	if (const auto result = GetSearchKey();
+		0 != result.buffer.compare(pszText))
+	{
+		apiwrap::SetWindowTextW(hWndSearchBox, pszText);
 	}
 }
 
