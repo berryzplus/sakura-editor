@@ -292,6 +292,15 @@ TEST(QuoteArg, test005)
 }
 
 /*!
+ * 途中にバックスラッシュに続く引用符がある場合、奇数個にする
+ */
+TEST(QuoteArg, test006)
+{
+	EXPECT_THAT(cxx::QuoteArg(LR"(C:\"quoted"\)"), StrEq(LR"("C:\\\"quoted""\\")"));
+	EXPECT_THAT(cxx::QuoteArg(LR"(\\"quoted"\)"), StrEq(LR"("\\\"quoted""\\")"));
+}
+
+/*!
  * WinMain起動テストのためのフィクスチャクラス
  *
  * 設定ファイルを使うテストは「設定ファイルがない状態」からの始動を想定しているので

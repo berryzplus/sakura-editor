@@ -43,6 +43,13 @@ std::wstring _QuoteArg(const std::wstring_view arg)
 /*!
  * @brief コマンドライン引数を引用符で囲む
  *
+ * 引用符ルール
+ * ・空白を含む引数は引用符で囲む。
+ * ・引用符を含む引数は、引用符を二重化して引用符で囲む。
+ * ・引用符の直前に \ がある場合、\ の数を調整する。
+ * 　・引数の途中に現われる場合、直前の \ は奇数個でなければならない。
+ * 　・引数の末尾に現われる場合、直前の \ は偶数個でなければならない。
+ *
  * @param arg [in] コマンドライン引数
  * @return 引用符で囲まれたコマンドライン引数
  */
@@ -53,7 +60,42 @@ std::wstring QuoteArg(const std::wstring_view arg)
 	if (const auto needsEscape = std::wstring_view::npos != arg.find_first_of(L"\t ");
 		!endsWithQuote && containsQuotes)
 	{
-		return _QuoteArg(std::regex_replace(arg.data(), std::wregex(LR"(")"), LR"("")"));
+		std::wstring buffer{};
+		buffer.reserve(arg.length() * 2);
+
+		size_t backslashCount = 0;
+
+		for (const auto& ch : arg)
+		{
+			if (L'\\' == ch)
+			{
+				++backslashCount;
+			}
+			else if (L'"' == ch &&
+				!backslashCount)
+			{
+				buffer += L'"';
+			}
+			else if (L'"' == ch &&
+				backslashCount % 2)
+			{
+				backslashCount = 0;
+				buffer += LR"(\\)";
+			}
+			else if (L'"' == ch)
+			{
+				backslashCount = 0;
+				buffer += L'\\';
+			}
+			else
+			{
+				backslashCount = 0;
+			}
+
+			buffer += ch;
+		}
+
+		return _QuoteArg(buffer);
 	}
 	else if (!endsWithQuote && needsEscape)
 	{
