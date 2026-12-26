@@ -78,6 +78,25 @@ LRESULT CMainToolBar::DispatchEvent(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM 
 {
 	switch (uMsg)
 	{
+	case WM_COMMAND:
+		if (const auto notifyCode = wParam;
+			CBN_SETFOCUS == notifyCode)
+		{
+			GetEditWnd().SetCurrentFocus(F_SEARCH_BOX);
+
+			return 0L;
+		}
+		else if (CBN_KILLFOCUS == notifyCode)
+		{
+			GetEditWnd().SetCurrentFocus(0);
+
+			//フォーカスがはずれたときに検索キーにしてしまう。
+			UpdateSearchKey();
+
+			return 0L;
+		}
+		break;
+
 	// WinXP Visual Style のときにツールバー上でのマウス左右ボタン同時押しで無応答になる
 	//（マウスをキャプチャしたまま放さない） 問題を回避するために右ボタンを無視する
 	case WM_RBUTTONDOWN:
@@ -501,6 +520,25 @@ SGetTextResult CMainToolBar::GetSearchKey() const
 	return apiwrap::GetDlgItemTextW(hWnd, F_SEARCH_BOX);
 }
 
+bool CMainToolBar::UpdateSearchKey() const
+{
+	auto result = GetSearchKey();
+	if (!result) return false;
+
+	if (result.buffer.length() < _MAX_PATH) {
+		//検索キーを登録
+		CSearchKeywordManager().AddToSearchKeyArr(result.c_str());
+	}
+
+	auto& view = GetActiveView();
+
+	view.m_strCurSearchKey = std::move(result.buffer);
+	view.m_bCurSearchUpdate = true;
+	view.ChangeCurRegexp();
+
+	return true;
+}
+
 /*!
 ツールバーの検索ボックスにフォーカスを移動する.
 	@date 2006.06.04 yukihane 新規作成
@@ -577,8 +615,6 @@ bool CMainToolBar::SearchBox::AttachWnd(
 		SetWindowFont(hWnd, m_hFont, TRUE);
 	}
 
-	GetEditWnd().SetCurrentFocus(0);
-
 	//検索ボックスを更新
 	m_This.AcceptSharedSearchKey();
 
@@ -612,21 +648,8 @@ void CMainToolBar::SearchBox::ProcSearchBox(UINT vk, int cRepeat, UINT flags) co
 
 	if (VK_RETURN == vk)  //リターンキー
 	{
-		//検索キーワードを取得
-		auto result = m_This.GetSearchKey();
-		if (result)	//キー文字列がある
-		{
-			return;
-		}
-
-		if (result.buffer.length() < _MAX_PATH) {
-			//検索キーを登録
-			CSearchKeywordManager().AddToSearchKeyArr(result.c_str());
-		}
-
-		view.m_strCurSearchKey = std::move(result.buffer);
-		view.m_bCurSearchUpdate = true;
-		view.ChangeCurRegexp();
+		//検索キーワードを取得して更新
+		if (!m_This.UpdateSearchKey()) return;
 
 		//検索ボックスを更新	// 2010/6/6 Uchi
 		m_This.AcceptSharedSearchKey();

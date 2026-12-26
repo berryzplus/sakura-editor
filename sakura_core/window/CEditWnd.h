@@ -353,7 +353,6 @@ public:
 	const CMyPoint& GetDragPosOrg() const{ return m_ptDragPosOrg; }
 
 	//フォーカス管理
-	int GetCurrentFocus() const{ return m_nCurrentFocus; }
 	void SetCurrentFocus(int n){ m_nCurrentFocus = n; }
 
 	const LOGFONT&	GetLogfont(bool bTempSetting = true);

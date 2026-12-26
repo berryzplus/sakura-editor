@@ -2070,36 +2070,6 @@ int	CEditWnd::OnClose(HWND hWndActive, bool bGrepNoConfirm )
 */
 void CEditWnd::OnCommand( WORD wNotifyCode, WORD wID , HWND hwndCtl )
 {
-	// 検索ボックスからの WM_COMMAND はすべてコンボボックス通知
-	// ##### 検索ボックス処理はツールバー側の WindowProc に集約するほうがスマートかも
-	if( m_cToolbar.GetSearchHwnd() && hwndCtl == m_cToolbar.GetSearchHwnd() ){
-		switch( wNotifyCode ){
-		case CBN_SETFOCUS:
-			m_nCurrentFocus = F_SEARCH_BOX;
-			break;
-		case CBN_KILLFOCUS:
-		{
-			m_nCurrentFocus = 0;
-			//フォーカスがはずれたときに検索キーにしてしまう。
-			//検索キーワードを取得
-			if (auto result = m_cToolbar.GetSearchKey())	//キー文字列がある
-			{
-				//検索キーを登録
-				if (result.buffer.length() < _MAX_PATH ){
-					CSearchKeywordManager().AddToSearchKeyArr(result.c_str());
-				}
-				GetActiveView().m_strCurSearchKey = std::move(result.buffer);
-				GetActiveView().m_bCurSearchUpdate = true;
-				GetActiveView().ChangeCurRegexp();
-			}
-			break;
-		}
-		default:
-			break;
-		}
-		return;	// CBN_SELCHANGE(1) がアクセラレータと誤認されないようにここで抜ける（rev1886 の問題の抜本対策）
-	}
-
 	switch( wNotifyCode ){
 	/* メニューからのメッセージ */
 	case 0:

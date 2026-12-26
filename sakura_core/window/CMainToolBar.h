@@ -84,6 +84,8 @@ public:
 
 	SGetTextResult	GetSearchKey() const;
 
+	bool	UpdateSearchKey() const;
+
 	//操作
 	void SetFocusSearchBox( void ) const;		/* ツールバー検索ボックスへフォーカスを移動 */	// 2006.06.04 yukihane
 
