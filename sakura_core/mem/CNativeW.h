@@ -227,7 +227,7 @@ public:
 		{
 			// 文字列バージョンを呼び出す
 			SetString(_Data.str());
-		}1
+		}
 		else {
 			Reset();
 		}
@@ -448,7 +448,7 @@ public:
 	template <basis::NullTerminatedStringConstructible<WCHAR> A>
 	constexpr Me& operator = (const A& rhs)
 	{
-		SetString(data);
+		SetString(rhs);
 
 		return *this;
 	}

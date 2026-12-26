@@ -296,8 +296,8 @@ TEST(QuoteArg, test005)
  */
 TEST(QuoteArg, test006)
 {
-	EXPECT_THAT(cxx::QuoteArg(LR"(C:\"quoted"\)"), StrEq(LR"("C:\\\"quoted""\\")"));
-	EXPECT_THAT(cxx::QuoteArg(LR"(\\"quoted"\)"), StrEq(LR"("\\\"quoted""\\")"));
+	EXPECT_THAT(cxx::QuoteArg(L"C:\\\"quoted\"\\"), StrEq(L"\"C:\\\\\"quoted""\\\""));
+	EXPECT_THAT(cxx::QuoteArg(L"\\\\\"quoted\"\\"), StrEq(L"\"\\\\\"quoted""\\\""));
 }
 
 /*!
