@@ -242,7 +242,26 @@ TEST_F(GrepCommandLineTest, NoHeader)
 	const auto text = GetDocumentText();
 	EXPECT_THAT(Contains(text, LS(STR_GREP_EXCLUDE_FILE)), IsFalse());
 	EXPECT_THAT(Contains(text, MatchCountText(3)), IsFalse());
+	EXPECT_THAT(Contains(text, FileCountText(STR_GREP_MATCH_FILES, 1, 2)), IsFalse());
+	EXPECT_THAT(Contains(text, ResourcePrefix(STR_GREP_TIMER)), IsFalse());
 	EXPECT_THAT(Contains(text, L"a.txt"), IsTrue());
+}
+
+//! 件数の行の次に、一致したファイルと対象のファイルの数(検索キーが空なら出さない)、最後に処理時間を出す
+TEST_F(GrepCommandLineTest, FileCountAndTimeAfterMatchCount)
+{
+	AddBasicFiles();
+	Grep(L"HIT", L"*.txt", L"XS");
+	auto text = GetDocumentText();
+	EXPECT_THAT(LineContaining(text, ResourcePrefix(STR_GREP_TIMER)), ::testing::Not(IsEmpty()));
+	EXPECT_THAT(text, ::testing::EndsWith(LineContaining(text, ResourcePrefix(STR_GREP_TIMER)) + L"\n"));
+	EXPECT_THAT(RemoveTimerLine(text), ::testing::EndsWith(MatchCountText(4) + FileCountText(STR_GREP_MATCH_FILES, 2, 3)));
+
+	ResetDocument();
+	Grep(L"", L"*.txt", L"XS");
+	text = GetDocumentText();
+	EXPECT_THAT(LineContaining(text, ResourcePrefix(STR_GREP_TIMER)), ::testing::Not(IsEmpty()));
+	EXPECT_THAT(RemoveTimerLine(text), ::testing::EndsWith(MatchCountText(3)));
 }
 
 //! U: 標準出力に出し、文書には出さない
@@ -358,6 +377,40 @@ TEST_F(GrepCommandLineTest, ExcludeFolderWithTrailingBackslash)
 	AddBasicFiles();
 	EXPECT_THAT(Grep(L"HIT", LR"(#sub\;*.txt)", L"XS"), Eq(3u));
 	EXPECT_THAT(Contains(GetDocumentText(), L"d.txt"), IsFalse());
+}
+
+//! フォルダー部分のある除外ファイル・除外フォルダーは、サブフォルダーも検索するときに効く。どのフォルダーの下の sub でも同じ
+TEST_F(GrepCommandLineTest, ExcludeWithSubFolder)
+{
+	for (const auto name : { L"d.txt", LR"(sub\d.txt)", LR"(sub\e.txt)", LR"(sub\obj\f.txt)", LR"(obj\f.txt)", LR"(other\sub\d.txt)" }) {
+		folder.AddFile(name, "HIT\r\n");
+	}
+	EXPECT_THAT(Grep(L"HIT", LR"(*.txt;!sub\d.txt;#sub\obj)", L"XS"), Eq(3u));
+	const auto text = GetDocumentText();
+	EXPECT_THAT(LineContaining(text, LR"(sub\d.txt()"), IsEmpty());
+	EXPECT_THAT(LineContaining(text, LR"(sub\obj\f.txt()"), IsEmpty());
+	EXPECT_THAT(LineContaining(text, LR"(sub\e.txt()"), ::testing::Not(IsEmpty()));
+}
+
+//! サブフォルダーの名前の大文字・小文字がファイルの指定と違っても、同じファイルを 2 回検索しない
+TEST_F(GrepCommandLineTest, KeyWithFolderCaseSearchesOnce)
+{
+	AddBasicFiles();
+	EXPECT_THAT(Grep(L"HIT", LR"(*.txt;SUB\*.txt)", L"XS"), Eq(4u));
+}
+
+//! フォルダーを重ねて指定しても、同じファイルは 1 回だけ検索する(指定の順と、大文字・小文字によらない)
+TEST_F(GrepCommandLineTest, OverlappedFoldersSearchOnce)
+{
+	folder.AddFile(LR"(p\x.txt)", "HIT\r\n");
+	folder.AddFile(LR"(p\q\y.txt)", "HIT\r\n");
+	const auto outer = (folder.Path() / L"p").native();
+	const auto inner = (folder.Path() / LR"(P\Q)").native();
+	for (const auto& folders : { outer + L";" + inner, inner + L";" + outer, outer + L";" + outer }) {
+		ResetDocument();
+		const auto args = std::format(LR"(-GREPMODE -GKEY="HIT" -GFILE="*.txt" -GFOLDER="{}" -GOPT=XS)", folders);
+		EXPECT_THAT(RunGrep(ParseGrepCommandLine(args)), Eq(2u)) << folders;
+	}
 }
 
 //! 複数のフォルダー(; 区切り)と、; を含むフォルダー名(引用符付き)
@@ -488,6 +541,72 @@ TEST_F(GrepCommandLineTest, FileOpenError)
 	// 文言の「%s」から後ろ(ファイル名・理由・改行)が、共有違反で開けなかったときの行と同じ
 	const auto expected = grep::FormatFileOpenError(L"a.txt", ERROR_SHARING_VIOLATION).substr(prefix.length());
 	EXPECT_THAT(Contains(GetDocumentText(), L"\\" + expected), IsTrue());
+}
+
+/*!
+	読めなかったフォルダーは、理由を付けて結果に 1 行だけ出し、残りのフォルダーの検索を続ける
+
+	先の無いジャンクションは、フォルダーとして見つかるが、中を読めない。
+	ファイルの指定ごと(2 つ)と、サブフォルダーの列挙で失敗しても、出すのは 1 行。
+*/
+TEST_F(GrepCommandLineTest, FolderReadError)
+{
+	AddBasicFiles();
+	const Junction broken(folder.Path() / L"broken", folder.Path() / L"none");
+	ASSERT_THAT(broken.IsCreated(), IsTrue());
+
+	EXPECT_THAT(Grep(L"HIT", L"*.txt;*.none", L"XS"), Eq(4u));
+
+	const auto text = GetDocumentText();
+	const auto prefix = ResourcePrefix(STR_GREP_ERR_FOLDERREAD);
+	const auto expected = grep::FormatFolderReadError(L"broken", ERROR_PATH_NOT_FOUND).substr(prefix.length());
+	EXPECT_THAT(Contains(text, L"\\" + expected), IsTrue());
+	EXPECT_THAT(text.find(prefix), Eq(text.rfind(prefix)));	// 1 行だけ
+}
+
+//! 上のフォルダーに戻るジャンクションはたどらない(同じファイルを何度も検索しない)。先が、検索するフォルダーより上のときも同じ
+TEST_F(GrepCommandLineTest, JunctionToUpperFolderIsSkipped)
+{
+	folder.AddFile(LR"(top\a.txt)", "HIT\r\n");
+	folder.AddFile(LR"(top\sub\b.txt)", "HIT\r\n");
+	const Junction upper(folder.Path() / LR"(top\sub\upper)", folder.Path() / L"top");
+	ASSERT_THAT(upper.IsCreated(), IsTrue());
+
+	const std::vector<std::pair<std::wstring, DWORD>> cases{ { L"top", 2u }, { LR"(top\sub)", 1u } };
+	for (const auto& [name, expected] : cases) {
+		ResetDocument();
+		const auto args = std::format(LR"(-GREPMODE -GKEY="HIT" -GFILE="*.txt" -GFOLDER="{}\{}" -GOPT=XS)", folder.Path().native(), name);
+		EXPECT_THAT(RunGrep(ParseGrepCommandLine(args)), Eq(expected)) << name;
+		// 飛ばしたことは、読めなかったフォルダーとしては出さない
+		EXPECT_THAT(Contains(GetDocumentText(), ResourcePrefix(STR_GREP_ERR_FOLDERREAD)), IsFalse()) << name;
+	}
+}
+
+//! 上のフォルダーに戻らないジャンクションは、たどって検索する
+TEST_F(GrepCommandLineTest, JunctionToOtherFolderIsSearched)
+{
+	folder.AddFile(LR"(top\a.txt)", "HIT\r\n");
+	folder.AddFile(LR"(other\deep\b.txt)", "HIT\r\n");
+	const Junction link(folder.Path() / LR"(top\link)", folder.Path() / L"other");
+	ASSERT_THAT(link.IsCreated(), IsTrue());
+
+	const auto args = std::format(LR"(-GREPMODE -GKEY="HIT" -GFILE="*.txt" -GFOLDER="{}\top" -GOPT=XS)", folder.Path().native());
+	EXPECT_THAT(RunGrep(ParseGrepCommandLine(args)), Eq(2u));
+	EXPECT_THAT(LineContaining(GetDocumentText(), LR"(top\link\deep\b.txt()"), ::testing::Not(IsEmpty()));
+}
+
+//! 2 つのフォルダーが互いをジャンクションで指していても、それぞれを 1 回だけ検索する
+TEST_F(GrepCommandLineTest, MutualJunctionsSearchOnce)
+{
+	folder.AddFile(LR"(p\a.txt)", "HIT\r\n");
+	folder.AddFile(LR"(q\b.txt)", "HIT\r\n");
+	const Junction toQ(folder.Path() / LR"(p\to_q)", folder.Path() / L"q");
+	const Junction toP(folder.Path() / LR"(q\to_p)", folder.Path() / L"p");
+	ASSERT_THAT(toQ.IsCreated(), IsTrue());
+	ASSERT_THAT(toP.IsCreated(), IsTrue());
+
+	const auto args = std::format(LR"(-GREPMODE -GKEY="HIT" -GFILE="*.txt" -GFOLDER="{}\p" -GOPT=XS)", folder.Path().native());
+	EXPECT_THAT(RunGrep(ParseGrepCommandLine(args)), Eq(2u));
 }
 
 /*!
@@ -1417,6 +1536,20 @@ TEST(GrepCharSet, IsValidGrepCharSet)
 // フォルダーの一覧(CGrepAgent の static 関数)
 // ---------------------------------------------------------------------------
 
+//! IsSameOrUpperFolder: 同じフォルダーか、その上のフォルダーなら true。名前の途中までの一致は、上のフォルダーとしない
+TEST(GrepFolderList, IsSameOrUpperFolder)
+{
+	EXPECT_THAT(grep::IsSameOrUpperFolder(LR"(\Device\V1\a)", LR"(\Device\V1\a)"), IsTrue());
+	EXPECT_THAT(grep::IsSameOrUpperFolder(LR"(\Device\V1\A)", LR"(\Device\V1\a\b)"), IsTrue());
+	EXPECT_THAT(grep::IsSameOrUpperFolder(LR"(\Device\V1\)", LR"(\Device\V1\a)"), IsTrue());	// ルート
+	EXPECT_THAT(grep::IsSameOrUpperFolder(LR"(\Device\V1\)", LR"(\Device\V1\)"), IsTrue());
+	EXPECT_THAT(grep::IsSameOrUpperFolder(LR"(\Device\V1\)", LR"(\Device\V10\a)"), IsFalse());
+	EXPECT_THAT(grep::IsSameOrUpperFolder(LR"(\Device\V1\a)", LR"(\Device\V1\ab)"), IsFalse());
+	EXPECT_THAT(grep::IsSameOrUpperFolder(LR"(\Device\V1\a\b)", LR"(\Device\V1\a)"), IsFalse());	// 下のフォルダー
+	EXPECT_THAT(grep::IsSameOrUpperFolder(L"", LR"(\Device\V1\a)"), IsFalse());	// 実際のパスを取れなかったとき
+	EXPECT_THAT(grep::IsSameOrUpperFolder(LR"(\Device\V1\a)", L""), IsFalse());
+}
+
 //! ChopYen: 末尾の \ を 1 つだけ取り除く。ルートの C:\ も C: になる
 TEST(GrepFolderList, ChopYen)
 {
@@ -2080,6 +2213,7 @@ TEST_F(GrepReplaceDetailTest, BackupIsNotReplaced)
 
 	ResetDocument();
 	EXPECT_THAT(Grep(L"HIT", L"*.*", L"XO", LR"(-GREPR="REP")"), Eq(0u));
+	EXPECT_THAT(Contains(GetDocumentText(), FileCountText(STR_GREP_REPLACE_FILES, 0, 1)), IsTrue());	// 対象は a.txt だけ
 	EXPECT_THAT(folder.ReadFile(L"a.txt"), Eq("REP\r\n"));
 	EXPECT_THAT(folder.ReadFile(L"a.txt.skrold"), Eq("HIT\r\n"));
 	EXPECT_THAT(folder.Exists(L"a.txt.skrold.skrold"), IsFalse());
@@ -2124,6 +2258,7 @@ TEST_F(GrepReplaceDetailTest, SameFolderTwiceReplacesOnce)
 	const auto path = folder.Path().native();
 	const auto args = std::format(LR"(-GREPMODE -GKEY="HIT" -GFILE="*.*" -GFOLDER="{}\;{}" -GOPT=XO -GREPR="HIT!")", path, path);
 	EXPECT_THAT(RunGrep(ParseGrepCommandLine(args)), Eq(1u));
+	EXPECT_THAT(Contains(GetDocumentText(), FileCountText(STR_GREP_REPLACE_FILES, 1, 1)), IsTrue());
 	EXPECT_THAT(folder.ReadFile(L"a.txt"), Eq("HIT!\r\n"));
 	EXPECT_THAT(folder.ReadFile(L"a.txt.skrold"), Eq("HIT\r\n"));
 	EXPECT_THAT(folder.Exists(L"a.txt.skrold.skrold"), IsFalse());
@@ -2299,6 +2434,7 @@ TEST_F(GrepReplaceDetailTest, FailedReplaceIsNotCounted)
 	folder.AddFile(L"ro.txt", "HIT HIT\r\n", FILE_ATTRIBUTE_READONLY);
 	folder.AddFile(L"z.txt", "HIT\r\n");
 	EXPECT_THAT(Grep(L"HIT", L"*.txt", L"X", LR"(-GREPR="REP")"), Eq(2u));
+	EXPECT_THAT(Contains(GetDocumentText(), FileCountText(STR_GREP_REPLACE_FILES, 2, 3)), IsTrue());
 	EXPECT_THAT(folder.ReadFile(L"a.txt"), Eq("REP\r\n"));
 	EXPECT_THAT(folder.ReadFile(L"ro.txt"), Eq("HIT HIT\r\n"));
 	EXPECT_THAT(folder.ReadFile(L"z.txt"), Eq("REP\r\n"));
@@ -2870,6 +3006,19 @@ TEST_F(GrepHwndTargetTest, ClosedWindowIsFileOpenError)
 	EXPECT_THAT(Contains(text, L"HWND handle error."), IsFalse());
 }
 
+//! 編集中のテキストは、1 ファイルと数える。一致しなければ、一致は 0 になる
+TEST_F(GrepHwndTargetTest, CountsWindowAsOneFile)
+{
+	FakeEditWindow window(DocPath(), { L"HIT a\r\n", L"HIT b\r\n" });
+	ASSERT_THAT(window.GetHwnd(), Ne(nullptr));
+
+	EXPECT_THAT(Grep(L"HIT", window.Target(), L"X"), Eq(2u));
+	EXPECT_THAT(Contains(GetDocumentText(), FileCountText(STR_GREP_MATCH_FILES, 1, 1)), IsTrue());
+	ResetDocument();
+	EXPECT_THAT(Grep(L"NONE", window.Target(), L"X"), Eq(0u));
+	EXPECT_THAT(Contains(GetDocumentText(), FileCountText(STR_GREP_MATCH_FILES, 0, 1)), IsTrue());
+}
+
 //! 置換(-GREPR)は、:HWND: では受け付けない(Grep 置換ダイアログと同じ)。検索せず、文書と同じ名前のファイルも書き換えない
 TEST_F(GrepHwndTargetTest, ReplaceIsRejected)
 {
@@ -3171,6 +3320,7 @@ TEST_F(GrepProgressTest, CancelInsideFile)
 	AddLinesFile(L"many.txt", 64);
 	FakeGrepProgress progress(3);
 	EXPECT_THAT(GrepWith(progress, L"HIT", L"many.txt", L"X"), Eq(31u));
+	EXPECT_THAT(Contains(GetDocumentText(), FileCountText(STR_GREP_MATCH_FILES, 1, 1)), IsTrue());
 	EXPECT_THAT(Contains(GetDocumentText(), LS(STR_GREP_SUSPENDED)), IsTrue());
 }
 
@@ -3190,6 +3340,7 @@ TEST_F(GrepProgressTest, CancelHwndTargetReturnsFoundCount)
 	const auto text = GetDocumentText();
 	EXPECT_THAT(Contains(text, LS(STR_GREP_SUSPENDED)), IsTrue());
 	EXPECT_THAT(Contains(text, MatchCountText(31)), IsTrue());
+	EXPECT_THAT(Contains(text, FileCountText(STR_GREP_MATCH_FILES, 1, 1)), IsTrue());
 	EXPECT_THAT(progress.checkCount, Eq(2));
 }
 
@@ -3362,6 +3513,7 @@ TEST_F(GrepProgressTest, CancelReplaceIsNotCounted)
 	folder.AddFile(L"r.txt", "HIT\r\nHIT\r\n");
 	FakeGrepProgress progress(4);
 	EXPECT_THAT(GrepWith(progress, L"HIT", L"r.txt", L"X", LR"(-GREPR="REP")"), Eq(0u));
+	EXPECT_THAT(Contains(GetDocumentText(), FileCountText(STR_GREP_REPLACE_FILES, 0, 1)), IsTrue());
 }
 
 //! ファイル名だけを返す(検索キーが空)ときは、ファイルごとにヒット数を表示する。最後はファイル名を消す
@@ -3541,7 +3693,20 @@ TEST_F(GrepOutputTargetTest, SameTextAsDocument)
 	FakeGrepOutput output;
 	EXPECT_THAT(GrepTo(output, ParseGrepCommandLine(Args(L"HIT", L"*.txt", L"XSP"))), Eq(3u));
 	EXPECT_THAT(Grep(L"HIT", L"*.txt", L"XSP"), Eq(3u));
-	EXPECT_THAT(output.Text(), StrEq(GetDocumentText()));
+	EXPECT_THAT(RemoveTimerLine(output.Text()), StrEq(RemoveTimerLine(GetDocumentText())));
+}
+
+//! 処理時間は、Grep を始めてから件数の行を足す前までの時間(出力先が、見出しと結果を足すたびに 100ms ずつ待つ)
+TEST_F(GrepOutputTargetTest, ShowsElapsedTime)
+{
+	AddBasicFiles();
+	FakeGrepOutput output;
+	output.appendDelay = std::chrono::milliseconds(100);
+	EXPECT_THAT(GrepTo(output, ParseGrepCommandLine(Args(L"HIT", L"*.txt", L"X"))), Eq(3u));
+	const auto prefix = ResourcePrefix(STR_GREP_TIMER);
+	const auto timerLine = LineContaining(output.Text(), prefix);
+	ASSERT_THAT(timerLine, StartsWith(prefix));
+	EXPECT_THAT(std::stoi(timerLine.substr(prefix.length())), Ge(100));
 }
 
 /*!
@@ -3582,7 +3747,7 @@ TEST_F(GrepOutputTargetTest, FlushesEarlyAfterLargeFile)
 	// 出力した後はヒット数の基準を戻すので、c3 と d4 はまとめて出力する
 	EXPECT_THAT(drawing.ChunkOf(L"c3.txt"), Eq(drawing.ChunkOf(L"d4.txt")));
 	// 出力される文字列は同じ
-	EXPECT_THAT(drawing.Text(), StrEq(notDrawing.Text()));
+	EXPECT_THAT(RemoveTimerLine(drawing.Text()), StrEq(RemoveTimerLine(notDrawing.Text())));
 }
 
 //! 中断したときの「中断しました」も出力先に足される
@@ -3827,7 +3992,7 @@ struct GrepParallelTest : public GrepOutputTargetTest {
 		@param[in]	key			検索キー
 		@param[in]	opt			-GOPT の値
 		@param[in]	extra		ほかの引数(-GCODE など)
-		@return 出力先に足された文字列
+		@return 出力先に足された文字列(処理時間の行は除く)
 	*/
 	std::wstring GrepText(size_t maxThreads, std::wstring_view key, std::wstring_view opt, std::wstring_view extra = L"") const
 	{
@@ -3837,7 +4002,7 @@ struct GrepParallelTest : public GrepOutputTargetTest {
 		FakeGrepOutput output;
 		GrepTo(output, ParseGrepCommandLine(Args(key, L"*.txt", opt, extra)), &progress);
 		agent.m_nMaxGrepThreads = oldMaxThreads;
-		return output.Text();
+		return RemoveTimerLine(output.Text());
 	}
 };
 
@@ -3847,6 +4012,15 @@ TEST_F(GrepParallelTest, SameAsSerial)
 	AddManyFiles();
 	for (const auto opt : { L"XS", L"XS1BD", L"XS2D", L"XS2B", L"XS3BD", L"XSF", L"XSN", L"XSP", L"XSL", L"XSRL" }) {
 		EXPECT_THAT(GrepText(4, L"HIT", opt), StrEq(GrepText(1, L"HIT", opt))) << opt;
+	}
+}
+
+//! 直列でも並列でも、一致したファイルと対象のファイルの数を数える(30 個のうち 22 個に HIT がある。サブフォルダーも同じ)
+TEST_F(GrepParallelTest, CountsFiles)
+{
+	AddManyFiles();
+	for (const size_t threads : { size_t{ 1 }, size_t{ 4 } }) {
+		EXPECT_THAT(Contains(GrepText(threads, L"HIT", L"XS"), FileCountText(STR_GREP_MATCH_FILES, 44, 60)), IsTrue()) << threads;
 	}
 }
 
@@ -3892,7 +4066,8 @@ TEST_F(GrepParallelTest, LargeFileOnMainThread)
 	agent.m_nMaxGrepThreads = oldMaxThreads;
 	const auto serialText = GrepText(1, L"HIT", L"XS");
 	agent.m_nMaxParallelFileSize = oldMaxFileSize;
-	EXPECT_THAT(output.Text(), StrEq(serialText));
+	EXPECT_THAT(RemoveTimerLine(output.Text()), StrEq(serialText));
+	EXPECT_THAT(Contains(serialText, FileCountText(STR_GREP_MATCH_FILES, 45, 61)), IsTrue());	// big.txt の分だけ増える
 	EXPECT_THAT(progress.hitCounts, ::testing::Contains(31));
 }
 

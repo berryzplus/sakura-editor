@@ -3428,6 +3428,7 @@ BEGIN
     STR_GREP_SHOW_MATCH_AREA "    (仅显示匹配区域)\r\n"
     STR_GREP_SUSPENDED      "已暂停。\r\n"
     STR_GREP_MATCH_COUNT    "已检查 %d 个项目。\r\n"
+    STR_GREP_MATCH_FILES    "%d 个文件匹配 / 共搜索 %d 个文件\r\n"
     STR_GREP_RUNNINNG       "正在执行Grep搜索。\n"
     STR_GREP_TIMER          "处理时间: %d毫秒\r\n"
     STR_GREP_SHOW_FIRST_MATCH "    (每个文件仅显示首个匹配区域)\r\n"
@@ -3439,12 +3440,14 @@ BEGIN
     STR_GREP_ERR_FILEOPEN   "文件打开错误 [%s]\r\n"
     STR_GREP_THISTEXT_NOT_RECORDED "在当前文本中执行的 Grep 不会记录到键盘宏中。"
     STR_GREP_PASTE_LINECOPY "整行复制的数据不能在 Grep 替换中粘贴。"
+    STR_GREP_ERR_FOLDERREAD "文件夹读取错误 [%s]\r\n"
 END
 
 STRINGTABLE
 BEGIN
     STR_GREP_SHOW_FIRST_LINE "    (仅显示匹配行首位置)\r\n"
     STR_GREP_REPLACE_COUNT  "已替换 %d 个项目。\r\n"
+    STR_GREP_REPLACE_FILES  "已替换 %d 个文件 / 共搜索 %d 个文件\r\n"
     STR_GREP_REP_ERR_DELETE "文件删除失败。"
     STR_GREP_REP_ERR_REPLACE "文件替换失败。"
     STR_GREP_REP_ERR_MODIFIED "其他窗口中有未保存的更改，未替换。"

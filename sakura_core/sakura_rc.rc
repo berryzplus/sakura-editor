@@ -3458,6 +3458,7 @@ BEGIN
     STR_GREP_SHOW_MATCH_AREA "    (一致した箇所のみ出力)\r\n"
     STR_GREP_SUSPENDED      "中断しました。\r\n"
     STR_GREP_MATCH_COUNT    "%d 個が検索されました。\r\n"
+    STR_GREP_MATCH_FILES    "%d ファイルで一致 / 対象 %d ファイル\r\n"
     STR_GREP_RUNNINNG       "Grepの処理中です。\n"
     STR_GREP_TIMER          "処理時間: %dミリ秒\r\n"
     STR_GREP_SHOW_FIRST_MATCH "    (ファイル毎最初のみ検索)\r\n"
@@ -3469,12 +3470,14 @@ BEGIN
     STR_GREP_ERR_FILEOPEN   "file open error [%s]\r\n"
     STR_GREP_THISTEXT_NOT_RECORDED "編集中のテキストから検索する Grep は、キーマクロに記録しません。"
     STR_GREP_PASTE_LINECOPY "行コピーしたデータは、Grep置換では貼り付けられません。"
+    STR_GREP_ERR_FOLDERREAD "フォルダーを読み込めませんでした。[%s]\r\n"
 END
 
 STRINGTABLE
 BEGIN
     STR_GREP_SHOW_FIRST_LINE "    (一致した行の最初の箇所のみ出力)\r\n"
     STR_GREP_REPLACE_COUNT  "%d 個を置換しました。\r\n"
+    STR_GREP_REPLACE_FILES  "%d ファイルで置換 / 対象 %d ファイル\r\n"
     STR_GREP_REP_ERR_DELETE "ファイルの削除に失敗しました。"
     STR_GREP_REP_ERR_REPLACE "ファイルの置き換えに失敗しました。"
     STR_GREP_REP_ERR_MODIFIED "ほかのウィンドウに未保存の変更があるため、置換しませんでした。"
