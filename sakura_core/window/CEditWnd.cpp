@@ -167,6 +167,18 @@ static void ShowCodeBox( HWND hWnd, CEditDoc* pcEditDoc )
 }
 
 /*!
+ * エディターコマンドを実行する
+ *
+ * @param[in] eFuncCode 機能コード
+ */
+void ExecEditorCommand(EFunctionCode eFuncCode)
+{
+	auto pcMainWnd = GetAppMainWndPtr();
+	const auto hWnd = pcMainWnd->GetHwnd();
+	FORWARD_WM_COMMAND(hWnd, eFuncCode, nullptr, BN_CLICKED, pcMainWnd->DispatchEvent);
+}
+
+/*!
  * メインウィンドウのアドレスを取得します。
  */
 CAppMainWnd* GetAppMainWndPtr() noexcept

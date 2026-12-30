@@ -416,6 +416,23 @@ public:
 	ESelectCountMode	m_nSelectCountMode = SELECT_COUNT_TOGGLE; // 選択文字カウント方法
 };
 
+/*!
+ * エディターコマンドを実行する
+ *
+ * @param[in] eFuncCode 機能コード
+ */
+void ExecEditorCommand(EFunctionCode eFuncCode);
+
+/*!
+ * エディターコマンドを実行する
+ *
+ * @param[in] nFuncCode 機能コード
+ */
+inline void ExecEditorCommand(int nFuncCode)
+{
+	ExecEditorCommand(static_cast<EFunctionCode>(nFuncCode));
+}
+
 CEditWnd* GetEditWndPtr() noexcept;
 CEditWnd& GetEditWnd();
 

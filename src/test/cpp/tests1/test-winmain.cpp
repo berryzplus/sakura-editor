@@ -1094,6 +1094,8 @@ TEST_F(WinMainFuncTest, CreateControlProcess108)
 		}),
 		ThrowsMessage<basis::initialization_error>(StartsWith("CreateMutex()"))
 	);
+
+	EXPECT_THAT(GetAppMainWndPtr(), IsNull());
 }
 
 /*!

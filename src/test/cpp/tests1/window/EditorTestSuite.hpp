@@ -70,17 +70,6 @@ struct EditorTestSuite : public env::ShareDataTestSuite
 	}
 
 	/*!
-	 * エディターコマンドを実行する
-	 * 
-	 * @param[in] nFuncCode 機能コード
-	 */
-	void ExecEditorCommand(int nFuncCode) const
-	{
-		HWND hWnd = nullptr;
-		FORWARD_WM_COMMAND(hWnd, nFuncCode, nullptr, BN_CLICKED, pcEditWnd->DispatchEvent);
-	}
-
-	/*!
 	 * キャレット位置(ロジック座標)を取得する
 	 */
 	CLogicPoint GetCaretPos() const
