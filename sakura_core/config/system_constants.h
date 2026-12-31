@@ -654,6 +654,29 @@ const int LINEREADBUFSIZE	= 10240;	//!< ファイルから1行分データを読
 //                        メッセージ                           //
 // -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- //
 
+/*!
+ * @brief メッセージリフレクション用のオフセット
+ *
+ * 親ウィンドウが受け取った通知メッセージを通知元の子ウィンドウに
+ * 送り返す際に、元のメッセージ番号に加算する値。
+ * MFC などで用いられる慣用的な仕組みであり、Win32 API の標準ではない。
+ *
+ * @see https://learn.microsoft.com/ja-jp/cpp/mfc/tn062-message-reflection-for-windows-controls
+ */
+constexpr UINT WM_REFLECT = WM_USER + 0x1c00;
+
+constexpr UINT WM_REFLECT_DRAWITEM			= WM_REFLECT + WM_DRAWITEM;
+constexpr UINT WM_REFLECT_NOTIFY			= WM_REFLECT + WM_NOTIFY;
+
+#define HANDLE_WM_REFLECT_DRAWITEM HANDLE_WM_DRAWITEM
+#define FORWARD_WM_REFLECT_DRAWITEM(hwnd, lpDrawItem, fn) \
+    (void)(fn)((hwnd), WM_REFLECT_DRAWITEM, (WPARAM)(((const DRAWITEMSTRUCT *)lpDrawItem)->CtlID), (LPARAM)(const DRAWITEMSTRUCT *)(lpDrawItem))
+
+#define HANDLE_WM_REFLECT_NOTIFY HANDLE_WM_NOTIFY
+#define FORWARD_WM_REFLECT_NOTIFY(hwnd, idFrom, pnmhdr, fn) \
+    (LRESULT)(fn)((hwnd), WM_REFLECT_NOTIFY, (WPARAM)(int)(idFrom), (LPARAM)(NMHDR *)(pnmhdr))
+
+
 //wParam: X
 //lParam: Y
 #define MYWM_DOSPLIT        (WM_APP+1500)	
