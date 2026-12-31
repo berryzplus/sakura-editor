@@ -62,6 +62,16 @@ public:
 	bool SetStatusText(int nIndex, int nOption, const WCHAR* pszText, size_t textLen = SIZE_MAX);
 	void ShowProgressBar(bool bShow) const;
 
+	void ShowCaretPosInfo(
+		const POINT& ptCaret,
+		std::wstring_view szCaretChar,
+		std::wstring_view szCodeName,
+		std::wstring_view szEolMode,
+		bool bIsInsMode,
+		double fZoomRatio,
+		bool bClearStatus
+	);
+
 	LRESULT DispatchEvent(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) override;
 
 	void	OnDestroy(HWND hWnd) override;

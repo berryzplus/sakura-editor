@@ -173,7 +173,7 @@ public:
 
 	//描画？
 	void ShowEditCaret();    //!< キャレットの表示・更新
-	void ShowCaretPosInfo(); //!< キャレットの行桁位置を表示する
+	void ShowCaretPosInfo() const; //!< キャレットの行桁位置を表示する
 
 	//API呼び出し
 	void ShowCaret_( HWND hwnd );

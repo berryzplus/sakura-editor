@@ -13,6 +13,7 @@
 #include "config/app_constants.h"
 #include "window/CEditWnd.h"
 
+#include <format>
 #include <ranges>
 #include <string_view>
 
@@ -323,6 +324,107 @@ bool CMainStatusBar::SetStatusText(int nIndex, int nOption, const WCHAR* pszText
 		ApiWrap::StatusBar_SetText(m_hwndStatusBar, nIndex | nOption, pszText);
 	}
 	return bDraw;
+}
+
+void CMainStatusBar::ShowCaretPosInfo(
+	const POINT& ptCaret,
+	std::wstring_view szCaretChar,
+	std::wstring_view szCodeName,
+	std::wstring_view szEolMode,
+	bool bIsInsMode,
+	double fZoomRatio,
+	bool bClearStatus
+)
+{
+	// ウィンドウ右上に書き出す
+	if (const auto hwndStatusBar = m_hwndStatusBar;
+		!hwndStatusBar)
+	{
+		const auto textLength = szCodeName.length() + szEolMode.length() + szCaretChar.length();
+		const auto caretWidth = textLength < 15 ? 15 - textLength : 1;
+		const auto hasCaretChar = !szCaretChar.empty();
+		std::wstring buffer = std::format(
+			L"{}({}){:>{}}{}{}",
+			szCodeName,
+			szEolMode,
+			hasCaretChar ? L"[" : L" ",
+			caretWidth,
+			szCaretChar,
+			hasCaretChar ? L"]" : L" "
+		);
+
+		// メッセージの右側文字列（「行:列」表示）
+		if (const auto remainingLength = MENUBAR_MESSAGE_MAX_LEN - std::ssize(buffer);
+			0 < remainingLength)
+		{
+			const auto rowCol = std::format(
+				L"{}:{:<4}",	// 「列」は最小幅を指定して左寄せ（足りないときは右に伸びる）
+				ptCaret.y,
+				ptCaret.x
+			);
+			buffer += std::format(
+				L"{:>{}}",	// 「行:列」を右詰で配置（足りないときは左詰になって右に伸びる）
+				rowCol,
+				remainingLength
+			);
+		}
+		m_pOwner->PrintMenubarMessage(std::data(buffer));
+	}
+	// ステータスバーに状態を書き出す
+	else
+	{
+		// L"%5d 行 %4d 桁"
+		const auto szRowCol = strprintf(
+			LS(STR_STATUS_ROW_COL),
+			ptCaret.y,
+			ptCaret.x
+		);
+
+		const auto szInsMode = bIsInsMode
+			? LS(STR_INS_MODE_INS)	// "挿入"
+			: LS(STR_INS_MODE_OVR);	// "上書"
+
+		std::wstring szFontSize{};
+		if (fZoomRatio < 5.0)
+		{
+			szFontSize = strprintf(LS(STR_STATUS_FONTZOOM_1), fZoomRatio);
+		}
+		else
+		{
+			szFontSize = strprintf(LS(STR_STATUS_FONTZOOM_0), fZoomRatio);
+		}
+
+		// SB_SETTEXT メッセージでステータスバーに文字列を設定する度に再描画が行われるのを防ぐ為に
+		// 設定時にパートのRECTを取得し最後にまとめて再描画を行う
+		HWND hWnd = GetStatusHwnd();
+		RECT updatedRect = { 0 };
+		auto setStatusText = [&](int nIndex, int nOption, const std::wstring_view text) {
+			bool ret = SetStatusText(nIndex, nOption, text.data(), text.length());
+			if (ret) {
+				RECT partRect;
+				ApiWrap::StatusBar_GetRect(hWnd, nIndex, &partRect);
+				::UnionRect(&updatedRect, &updatedRect, &partRect);
+			}
+		};
+
+		::SendMessageW(hWnd, WM_SETREDRAW, FALSE, 0);
+
+		if (bClearStatus) {
+			setStatusText(0, SBT_NOBORDERS, L"");
+		}
+
+		setStatusText(1, 0,             szRowCol);
+		setStatusText(2, 0,             szEolMode);
+		setStatusText(3, 0,             szCaretChar);
+		setStatusText(4, 0,             szCodeName);
+		setStatusText(5, SBT_OWNERDRAW, L"");
+		setStatusText(6, 0,             szInsMode);
+		setStatusText(7, 0,             szFontSize);
+		::SendMessageW(hWnd, WM_SETREDRAW, TRUE, 0);
+
+		InvalidateRect(hWnd, &updatedRect, TRUE);
+		UpdateWindow(hWnd);
+	}
 }
 
 //! プログレスバーの表示/非表示を切り替える

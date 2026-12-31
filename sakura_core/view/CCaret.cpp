@@ -656,7 +656,7 @@ void CCaret::ShowEditCaret()
 		カラム幅計算に影響があることに注意
 */
 //2007.10.17 kobake 重複するコードを整理
-void CCaret::ShowCaretPosInfo()
+void CCaret::ShowCaretPosInfo() const
 {
 	//必要なインターフェース
 	const CLayoutMgr* pLayoutMgr=&m_pEditDoc->m_cLayoutMgr;
@@ -776,112 +776,20 @@ void CCaret::ShowCaretPosInfo()
 
 	// -- -- -- --  ステータス情報を書き出す -- -- -- -- //
 	//
-	// ウィンドウ右上に書き出す
-	if( !hwndStatusBar ){
-		WCHAR	szText[64];
-		WCHAR	szFormat[64];
-		WCHAR	szLeft[64];
-		WCHAR	szRight[64];
-		int		nLen;
-		{	// メッセージの左側文字列（「行:列」を除いた表示）
-			nLen = int(wcslen(pszCodeName) + wcslen(szEolMode) + wcslen(szCaretChar));
-			// これは %s(%s)%6s%s%s 等になる。%6ts表記は使えないので注意
-			auto_sprintf(
-				szFormat,
-				L"%%s(%%s)%%%ds%%s%%s",	// 「キャレット位置の文字情報」を右詰で配置（足りないときは左詰になって右に伸びる）
-				(nLen < 15)? 15 - nLen: 1
-			);
-			auto_sprintf(
-				szLeft,
-				szFormat,
-				pszCodeName,
-				szEolMode.c_str(),
-				szCaretChar[0]? L"[": L" ",	// 文字情報無しなら括弧も省略（EOFやフリーカーソル位置）
-				szCaretChar,
-				szCaretChar[0]? L"]": L" "	// 文字情報無しなら括弧も省略（EOFやフリーカーソル位置）
-			);
-		}
-		szRight[0] = L'\0';
-		nLen = int(MENUBAR_MESSAGE_MAX_LEN - wcslen(szLeft));	// 右側に残っている文字長
-		if( nLen > 0 ){	// メッセージの右側文字列（「行:列」表示）
-			WCHAR szRowCol[32];
-			auto_sprintf(
-				szRowCol,
-				L"%d:%-4d",	// 「列」は最小幅を指定して左寄せ（足りないときは右に伸びる）
-				ptCaret.y,
-				ptCaret.x
-			);
-			auto_sprintf(
-				szFormat,
-				L"%%%ds",	// 「行:列」を右詰で配置（足りないときは左詰になって右に伸びる）
-				nLen
-			);
-			auto_sprintf(
-				szRight,
-				szFormat,
-				szRowCol
-			);
-		}
-		auto_sprintf(
-			szText,
-			L"%s%s",
-			szLeft,
-			szRight
-		);
-		GetEditWnd().PrintMenubarMessage( szText );
-	}
-	// ステータスバーに状態を書き出す
-	else{
-		WCHAR szRowCol[64];
-		auto_sprintf( szRowCol, LS( STR_STATUS_ROW_COL ), ptCaret.y, ptCaret.x );	//Oct. 30, 2000 JEPRO 千万行も要らん
-
-		WCHAR szInsMode[16];
-		if( m_pEditView->IsInsMode() /* Oct. 2, 2005 genta */ ){
-			wcscpy( szInsMode, LS( STR_INS_MODE_INS ) );	// "挿入"
-		}else{
-			wcscpy( szInsMode, LS( STR_INS_MODE_OVR ) );	// "上書"
-		}
-
-		WCHAR szFontSize[16];
-		if( const double nZoomPercentage = GetEditWnd().GetFontZoom() * 100.0; nZoomPercentage < 5.0 ){
-			auto_snprintf_s(szFontSize, std::size(szFontSize), LS( STR_STATUS_FONTZOOM_1 ), nZoomPercentage );
-		}else{
-			auto_snprintf_s(szFontSize, std::size(szFontSize), LS( STR_STATUS_FONTZOOM_0 ), nZoomPercentage );
-		}
-
-		auto& statusBar = GetEditWnd().m_cStatusBar;
-		// SB_SETTEXT メッセージでステータスバーに文字列を設定する度に再描画が行われるのを防ぐ為に
-		// 設定時にパートのRECTを取得し最後にまとめて再描画を行う
-		HWND hWnd = statusBar.GetStatusHwnd();
-		RECT updatedRect = { 0 };
-		auto setStatusText = [&](int nIndex, int nOption, const WCHAR* pszText) {
-			bool ret = statusBar.SetStatusText(nIndex, nOption, pszText);
-			if (ret) {
-				RECT partRect;
-				ApiWrap::StatusBar_GetRect(hWnd, nIndex, &partRect);
-				::UnionRect(&updatedRect, &updatedRect, &partRect);
-			}
-		};
-		::SendMessage(hWnd, WM_SETREDRAW, FALSE, 0);
-		if( m_bClearStatus ){
-			setStatusText( 0, SBT_NOBORDERS, L"" );
-		}
-		int nIndex = 1;
-		setStatusText( nIndex++, 0,             szRowCol );
-		setStatusText( nIndex++, 0,             szEolMode );
-		setStatusText( nIndex++, 0,             szCaretChar );
-		setStatusText( nIndex++, 0,             pszCodeName );
-		setStatusText( nIndex++, SBT_OWNERDRAW, L"" );
-		setStatusText( nIndex++, 0,             szInsMode );
-		setStatusText( nIndex++, 0,             szFontSize );
-		::SendMessage(hWnd, WM_SETREDRAW, TRUE, 0);
-		InvalidateRect(hWnd, &updatedRect, TRUE);
-		UpdateWindow(hWnd);
-	}
+	GetEditWnd().m_cStatusBar.ShowCaretPosInfo(
+		ptCaret,
+		szCaretChar,
+		pszCodeName,
+		szEolMode.str(),
+		GetActiveView().IsInsMode(),
+		GetEditWnd().GetFontZoom() * 100.0,
+		m_bClearStatus
+	);
 }
 
 void CCaret::ClearCaretPosInfoCache()
 {
+	return;
 }
 
 /* カーソル上下移動処理 */
