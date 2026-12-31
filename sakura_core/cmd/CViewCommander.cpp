@@ -140,9 +140,13 @@ bool CViewCommander::IsCommandUnavailable(
 	EFunctionCode	nCommand
 ) const
 {
-	// 印刷プレビュー中は「印刷プレビュー解除」以外を利用できない
+	// 印刷プレビュー中は許可された機能以外を利用できない
 	if (GetEditWnd().m_pPrintPreview) {
-		return F_PRINT_PREVIEW != nCommand;
+		constexpr std::array allowed{
+			F_PRINT_PREVIEW,
+			F_PRINT_PAGESETUP,
+		};
+		return std::ranges::find(allowed, nCommand) == allowed.end();
 	}
 
 	// マウスによる範囲選択中は利用できない

@@ -639,6 +639,15 @@ constexpr auto IDW_TOOLBAR					= 125;
 //! 鉄筋コントロール（ツールバー）
 constexpr auto IDW_REBAR					= 126;
 
+//! 水平スクロールバー
+constexpr auto IDW_HSCROLL					= 127;
+
+//! 垂直スクロールバー
+constexpr auto IDW_VSCROLL					= 128;
+
+//! サイズボックス
+constexpr auto IDW_SIZEBOX					= 129;
+
 // -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- //
 //                         リソース                            //
 // -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- //

@@ -278,7 +278,7 @@ void CViewCommander::Command_PRINT( void )
 void CViewCommander::Command_PRINT_PREVIEW( void )
 {
 	/* 印刷プレビューモードのオン/オフ */
-	GetEditWindow()->PrintPreviewModeONOFF();
+	GetEditWnd().PrintPreviewModeONOFF();
 	return;
 }
 
@@ -286,7 +286,7 @@ void CViewCommander::Command_PRINT_PREVIEW( void )
 void CViewCommander::Command_PRINT_PAGESETUP( void )
 {
 	/* 印刷ページ設定 */
-	GetEditWindow()->OnPrintPageSetting();
+	GetEditWnd().OnPrintPageSetting();
 	return;
 }
 

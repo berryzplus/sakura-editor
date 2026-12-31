@@ -7,7 +7,7 @@
 /*
 	Copyright (C) 2002, YAZAKI
 	Copyright (C) 2003, かろと
-	Copyright (C) 2018-2022, Sakura Editor Organization
+	Copyright (C) 2018-2026, Sakura Editor Organization
 
 	SPDX-License-Identifier: Zlib
 */
@@ -16,89 +16,99 @@
 #define SAKURA_CPRINTPREVIEW_71FC07B8_7648_4179_81A7_0FE3299DBA0A_H_
 #pragma once
 
-#include <Windows.h> // 2002/2/10 aroka
 #include "basis/SakuraBasis.h"
-#include "util/design_template.h"
-#include "CPrint.h" // 2002/2/10 aroka
+#include "cxx/ResourceHolder.hpp"
+#include "doc/layout/CLayoutMgr.h"
+#include "print/CPrint.h"
 #include "types/CType.h"
+#include "util/design_template.h"
+#include "window/CCustomizedWnd.hpp"
+
+#include <memory>
+
+#include <Windows.h>
 
 class CColorStrategy;
 class CColorStrategyPool;
 class CDlgCancel;
 class CEditWnd;
-class CLayout;
-class CLayoutMgr;
 class CStringRef;
 
-class CPrintPreview {
+/*!
+ * @brief 印刷プレビュー
+ *
+ * 編集ウィンドウを印刷プレビュー用にカスタマイズする。
+ *
+ * 通常のコントロール群を隠して操作バーを表示する。
+ *
+ * 従来は編集ウィンドウのウィンドウプロシージャで
+ * 「印刷プレビュー中は処理しない」を実現していたが
+ * サブクラス化して「処理しないメッセージ」が見えるようにした。
+ */
+class CPrintPreview final : public CCustomizedWnd {
+private:
+	using CLayoutMgrHolder = std::unique_ptr<CLayoutMgr>;
+	using FontHolder = cxx::ResourceHolder<&::DeleteObject, HFONT>;
+	using MemDcHolder = cxx::ResourceHolder<&::DeleteDC>;
+	using SelectionHolder = cxx::ResourceHolder<&::SelectObject>;
+	using WindowDcHolder = cxx::ResourceHolder<&::ReleaseDC>;
+
+	using Base = CCustomizedWnd;
+	using Me = CPrintPreview;
+
 	static constexpr auto COMPAT_BMP_BASE =      1;   /* COMPAT_BMP_SCALEピクセル幅を複写する画面ピクセル幅 */
 	static constexpr auto COMPAT_BMP_SCALE =     2;   /* 互換BMPのCOMPAT_BMP_BASEに対する倍率(1以上の整数倍) */
 
 /* メンバ関数宣言 */
 public:
-	/*
-	||  コンストラクタ
-	*/
-	CPrintPreview( class CEditWnd* pParentWnd );
-	~CPrintPreview();
-
-	/*
-	||	イベント
-	*/
-	//	Window Messages
-	LRESULT OnPaint(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);	/* 描画処理 */
-	LRESULT OnSize(WPARAM wParam, LPARAM lParam);				/* WM_SIZE 処理 */
-	LRESULT OnVScroll( WPARAM wParam, LPARAM lParam );
-	LRESULT OnHScroll( WPARAM wParam, LPARAM lParam );
-	LRESULT OnMouseMove( WPARAM wParam, LPARAM lParam );
-	LRESULT OnMouseWheel( WPARAM wParam, LPARAM lParam );
-
-	//	User Messages
-	void OnChangeSetting();
-	void OnChangePrintSetting( void );
-	void OnPreviewGoPage( int nPage );	/* プレビュー ページ指定 */
-	void OnPreviewGoPreviousPage(){ OnPreviewGoPage( m_nCurPageNum - 1 ); }		//	前のページへ
-	void OnPreviewGoNextPage(){ OnPreviewGoPage( m_nCurPageNum + 1 ); }		//	前のページへ
-	void OnPreviewGoDirectPage( void );
-	void OnPreviewZoom( BOOL bZoomUp );
-	void OnPrint( void );	/* 印刷実行 */
-	BOOL OnPrintPageSetting( void );
-	void OnCheckAntialias( void );
-
-	/*
-	||	コントロール
-	*/
-	//	スクロールバー
-	void InitPreviewScrollBar( void );
-
-	//	PrintPreviewバー（画面上部のコントロール）
-	void CreatePrintPreviewControls( void );
-	void DestroyPrintPreviewControls( void );
-
-	void SetFocusToPrintPreviewBar( void );
-	HWND GetPrintPreviewBarHANDLE( void ){ return m_hwndPrintPreviewBar; }
-	static HWND GetPrintPreviewBarHANDLE_Safe(const CPrintPreview *preview) {
-		if (preview)
-			return preview->m_hwndPrintPreviewBar;
-		return nullptr;
-	}
+	static HWND GetPrintPreviewBarHANDLE();
 
 	//	PrintPreviewバーのメッセージ処理。
-	//	まずPrintPreviewBar_DlgProcにメッセージが届き、DispatchEvent_PPBに転送する仕組み
 	static INT_PTR CALLBACK PrintPreviewBar_DlgProc(
 		HWND	hwndDlg,	// handle to dialog box
 		UINT	uMsg,		// message
 		WPARAM	wParam,		// first message parameter
 		LPARAM	lParam		// second message parameter
 	);
-	INT_PTR DispatchEvent_PPB(
-		HWND	hwndDlg,	// handle to dialog box
-		UINT	uMsg,		// message
-		WPARAM	wParam,		// first message parameter
-		LPARAM	lParam 		// second message parameter
-	);
 
-protected:
+	/*
+	||  コンストラクタ
+	*/
+	explicit CPrintPreview(CEditWnd* pParentWnd);
+	~CPrintPreview() override;
+
+	bool	AttachWnd(HWND hWnd) override;
+	bool	DetachWnd(HWND hWnd) noexcept override;
+
+	/*
+	||	イベント
+	*/
+	LRESULT DispatchEvent(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) override;
+
+	//	Window Messages
+	void	OnSize(HWND hWnd, UINT state, int cx, int cy);
+	void	OnPaint(HWND hwnd, PAINTSTRUCT& ps);
+	LRESULT OnVScroll( WPARAM wParam, LPARAM lParam );
+	LRESULT OnHScroll( WPARAM wParam, LPARAM lParam );
+	void	OnCommand(HWND hWnd, int id, HWND hWndCtl, UINT notifyCode);
+	void	OnMouseMove(HWND hWnd, int x, int y, UINT keyFlags);
+
+	//	User Messages
+	void OnChangeSetting();
+	void OnChangePrintSetting( void );
+	void OnPreviewGoPage( int nPage );	/* プレビュー ページ指定 */
+	void OnPreviewGoDirectPage( void );
+	void OnPreviewZoom( BOOL bZoomUp );
+	void OnPrint( void );	/* 印刷実行 */
+	BOOL OnPrintPageSetting( void );
+
+	/*
+	||	コントロール
+	*/
+	//	スクロールバー
+	void	InitPreviewScrollBar(int cx, int cy);
+
+private:
 	/*
 	||	描画。
 	||	DrawXXXXX()は、現在のフォントを半角フォントに設定してから呼び出すこと。
@@ -169,16 +179,12 @@ public:
 		m_pPrintSettingOrg = pPrintSetting;
 	}
 	BOOL GetDefaultPrinterInfo(){ return m_cPrint.GetDefaultPrinter( &m_pPrintSetting->m_mdmDevMode ); }
-	int  GetCurPageNum(){ return m_nCurPageNum; }	/* 現在のページ */
-	int  GetAllPageNum(){ return m_nAllPageNum; }	/* 現在のページ */
+	int  GetCurPageNum() const noexcept { return m_nCurPageNum; }	/* 現在のページ */
+	int  GetAllPageNum() const noexcept { return m_nAllPageNum; }	/* 現在のページ */
 
-	/*
-	||	ヘッダー・フッター
-	*/
-	void SetHeader(char* pszWork[]);	//	&fなどを登録
-	void SetFooter(char* pszWork[]);	//	&p/&Pなどを登録
+	auto GetLayoutMgr() const noexcept { return m_pLayoutMgr_Print.get(); }
 
-protected:
+private:
 	void SetPreviewFontHan( const LOGFONT* lf );
 	void SetPreviewFontZen( const LOGFONT* lf );
 
@@ -186,8 +192,10 @@ protected:
 public:
 	/* none */
 
-protected:
+private:
 	CEditWnd*		m_pParentWnd;	//	親のCEditDoc*。
+
+	int				m_nPreviewBarHeight = 0;
 
 	// 2006.08.17 Moca YAZAKIさんのメモの通りDC/BMPをCEditDocからCPrintPreviewへ移動
 	HDC				m_hdcCompatDC = nullptr;	//!< 再描画用コンパチブルDC
@@ -207,7 +215,6 @@ protected:
 	HWND			m_hwndHScrollBar;	/* 水平スクロールバーウィンドウハンドル */
 	//	サイズボックス
 	HWND			m_hwndSizeBox;		/* サイズボックスウィンドウハンドル */
-	BOOL			m_SizeBoxCanMove;	/* サイズボックスウィンドウハンドルを動かせるかどうか */
 
 	//	表示
 	int				m_nPreview_Zoom = 100;	/* 印刷プレビュー：倍率 */
@@ -248,9 +255,8 @@ protected:
 
 	CColorStrategyPool*	m_pool;					// 色定義管理情報
 
-public:
-	class CLayoutMgr*	m_pLayoutMgr_Print;		/* 印刷用のレイアウト管理情報 */
-protected:
+	CLayoutMgrHolder	m_pLayoutMgr_Print = std::make_unique<CLayoutMgr>();	/* 印刷用のレイアウト管理情報 */
+
 	STypeConfig m_typePrint;
 
 	// プレビューから出ても現在のプリンター情報を記憶しておけるようにstaticにする 2003.05.02 かろと
@@ -261,4 +267,5 @@ protected:
 
 	DISALLOW_COPY_AND_ASSIGN(CPrintPreview);
 };
+
 #endif /* SAKURA_CPRINTPREVIEW_71FC07B8_7648_4179_81A7_0FE3299DBA0A_H_ */

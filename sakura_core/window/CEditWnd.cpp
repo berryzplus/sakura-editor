@@ -1104,7 +1104,7 @@ void CEditWnd::LayoutMiniMap( void )
 */
 void CEditWnd::EndLayoutBars( BOOL bAdjust/* = TRUE*/ )
 {
-	int nCmdShow = m_pPrintPreview? SW_HIDE: SW_SHOW;
+	const auto nCmdShow = IsInPreviewMode() ? SW_HIDE : SW_SHOW;
 	if (const auto hwndToolBar = (nullptr != m_cToolbar.GetRebarHwnd()) ? m_cToolbar.GetRebarHwnd() : m_cToolbar.GetToolbarHwnd())
 		::ShowWindow( hwndToolBar, nCmdShow );
 	if( m_cStatusBar.GetStatusHwnd() )
@@ -1168,7 +1168,7 @@ EAppExitCode CEditWnd::MessageLoop() const
 
 		// モードレスダイアログのハンドルを取得する
 		const std::array modelessDlgs = {
-			CPrintPreview::GetPrintPreviewBarHANDLE_Safe(m_pPrintPreview.get()),
+			CPrintPreview::GetPrintPreviewBarHANDLE(),
 			m_cDlgFind.GetHwnd(),
 			m_cDlgFuncList.GetHwnd(),
 			m_cDlgReplace.GetHwnd(),
@@ -1206,14 +1206,7 @@ LRESULT CEditWnd::DispatchEvent(
 {
 	const auto hWnd = hwnd;
 
-	int					nRet;
-	int					nPane;
-	EditInfo*			pfi;
-
-	LRESULT				lRes;
-	CTypeConfig			cTypeNew;
-
-	switch( uMsg ){
+	switch (uMsg) {
 // clang-format off
 	HANDLE_MSG(hWnd, WM_DROPFILES,						OnDropFiles);
 // clang-format on
@@ -1228,12 +1221,10 @@ LRESULT CEditWnd::DispatchEvent(
 		return OnMouseMove( wParam, lParam );
 	case WM_LBUTTONUP:
 		return OnLButtonUp( wParam, lParam );
+
 	case WM_MOUSEWHEEL:
-		return OnMouseWheel( wParam, lParam );
-	case WM_HSCROLL:
-		return OnHScroll( wParam, lParam );
-	case WM_VSCROLL:
-		return OnVScroll( wParam, lParam );
+		if (DoMouseWheel(wParam, lParam)) return 0;
+		return Views_DispatchEvent( hWnd, WM_MOUSEWHEEL, wParam, lParam );
 
 	case WM_MENUCHAR:
 		/* メニューアクセスキー押下時の処理(WM_MENUCHAR処理) */
@@ -1256,9 +1247,6 @@ LRESULT CEditWnd::DispatchEvent(
 			FORWARD_WM_REFLECT_DRAWITEM(m_cStatusBar.GetStatusHwnd(), lParam, m_cStatusBar.DispatchEvent);
 		}
 		return 0L;
-
-	case WM_PAINT:
-		return OnPaint( hwnd, uMsg, wParam, lParam );
 
 	case WM_PASTE:
 		return GetActiveView().GetCommander().HandleCommand( F_PASTE, true, 0, 0, 0, 0 );
@@ -1345,15 +1333,11 @@ LRESULT CEditWnd::DispatchEvent(
 		//	Feb. 11, 2007 genta 動作を選べるように(MDI風と従来動作)
 		// 2007.02.22 ryoji Alt+F4 のデフォルト機能でモード毎の動作が得られるようになった
 		if( wParam == SC_CLOSE ){
-			// 印刷プレビューモードでウィンドウを閉じる操作のときはプレビューを閉じる	// 2007.03.04 ryoji
-			if( m_pPrintPreview ){
-				PrintPreviewModeONOFF();	// 印刷プレビューモードのオン/オフ
-				return 0L;
-			}
 			OnCommand( 0, (WORD)CKeyBind::GetDefFuncCode( VK_F4, _ALT ), nullptr );
 			return 0L;
 		}
-		return DefWindowProc( hwnd, uMsg, wParam, lParam );
+		break;
+
 #if 0
 	case WM_IME_COMPOSITION:
 		if ( lParam & GCS_RESULTSTR ) {
@@ -1393,18 +1377,9 @@ LRESULT CEditWnd::DispatchEvent(
 		m_nTimerCount = 9;
 
 		// ビューにフォーカスを移動する	// 2007.10.16 ryoji
-		if( !m_pPrintPreview ){
-			::SetFocus( GetActiveView().GetHwnd() );
-		}
-		lRes = 0;
+		::SetFocus(GetActiveView().GetHwnd());
 
-//@@@ 2002.01.14 YAZAKI 印刷プレビューをCPrintPreviewに独立させたことによる変更
-		/* 印刷プレビューモードのときは、キー操作は全部PrintPreviewBarへ転送 */
-		if( m_pPrintPreview ){
-			m_pPrintPreview->SetFocusToPrintPreviewBar();
-		}
-
-		return lRes;
+		return 0L;
 
 	case WM_NOTIFY:
 		//	ステータスバーのダブルクリックでモード切替ができるようにする
@@ -1492,8 +1467,11 @@ LRESULT CEditWnd::DispatchEvent(
 
 	case MYWM_CLOSE:
 		/* エディタへの終了要求 */
-		if( FALSE != ( nRet = OnClose( (HWND)lParam,
-				PM_CLOSE_GREPNOCONFIRM == (PM_CLOSE_GREPNOCONFIRM & wParam) )) ){	// Jan. 23, 2002 genta 警告抑制
+		if (const auto nRet = OnClose(
+			HWND(lParam),
+			(wParam & PM_CLOSE_GREPNOCONFIRM) == PM_CLOSE_GREPNOCONFIRM);
+			FALSE != nRet)
+		{
 			//プラグイン：DocumentCloseイベント実行
 			CJackManager::getInstance()->InvokePlugins( PP_DOCUMENT_CLOSE, &GetActiveView() );
 
@@ -1527,19 +1505,25 @@ LRESULT CEditWnd::DispatchEvent(
 					}
 			}
 			::DestroyWindow( hwnd );
+
+			return nRet;
 		}
-		return nRet;
+		return 0L;
+
 	case MYWM_ALLOWACTIVATE:
 		::AllowSetForegroundWindow((DWORD)wParam);
 		return 0L;
 
 	case MYWM_GETFILEINFO:
 		/* トレイからエディタへの編集ファイル名要求通知 */
-		pfi = (EditInfo*)&m_pShareData->m_sWorkBuffer.m_EditInfo_MYWM_GETFILEINFO;
-
-		/* 編集ファイル情報を格納 */
-		GetDocument()->GetEditInfo( pfi );
+		if (auto pfi = &m_pShareData->m_sWorkBuffer.m_EditInfo_MYWM_GETFILEINFO;
+			pfi)
+		{
+			/* 編集ファイル情報を格納 */
+			GetDocument()->GetEditInfo(pfi);
+		}
 		return 0L;
+
 	case MYWM_CHANGESETTING:
 		/* 設定変更の通知 */
 		switch( (e_PM_CHANGESETTING_SELECT)lParam ){
@@ -1578,7 +1562,7 @@ LRESULT CEditWnd::DispatchEvent(
 			CShareData::getInstance()->RefreshString();
 
 			// 2015.08.20 プリントプレビューのとき設定を延期する(戻るとき適用)
-			if (!m_pPrintPreview) {
+			if (!IsInPreviewMode()) {
 				// メインメニュー	2010/5/16 Uchi
 				LayoutMainMenu();
 			}
@@ -1696,9 +1680,10 @@ LRESULT CEditWnd::DispatchEvent(
 			m_posSaveAry = nullptr;
 			break;
 		case PM_CHANGESETTING_TYPE:
-			cTypeNew = CDocTypeManager().GetDocumentTypeOfPath(GetDocument()->m_cDocFile.GetFilePath());
-			if (GetDocument()->m_cDocType.GetDocumentType().GetIndex() == wParam
-				|| cTypeNew.GetIndex() == wParam){
+			if (const auto cTypeNew = CDocTypeManager().GetDocumentTypeOfPath(GetDocument()->m_cDocFile.GetFilePath());
+				GetDocument()->m_cDocType.GetDocumentType().GetIndex() == wParam ||
+				cTypeNew.GetIndex() == wParam)
+			{
 				GetDocument()->OnChangeSetting();
 
 				// アウトライン解析画面処理
@@ -1720,9 +1705,10 @@ LRESULT CEditWnd::DispatchEvent(
 			}
 			break;
 		case PM_CHANGESETTING_TYPE2:
-			cTypeNew = CDocTypeManager().GetDocumentTypeOfPath(GetDocument()->m_cDocFile.GetFilePath());
-			if (GetDocument()->m_cDocType.GetDocumentType().GetIndex() == wParam
-				|| cTypeNew.GetIndex() == wParam){
+			if (const auto cTypeNew = CDocTypeManager().GetDocumentTypeOfPath(GetDocument()->m_cDocFile.GetFilePath());
+				GetDocument()->m_cDocType.GetDocumentType().GetIndex() == wParam ||
+				cTypeNew.GetIndex() == wParam)
+			{
 				// indexのみ更新
 				GetDocument()->m_cDocType.SetDocumentTypeIdx();
 				// タイプが変更になった場合は適用する
@@ -1731,39 +1717,26 @@ LRESULT CEditWnd::DispatchEvent(
 				}
 			}
 			break;
-		case PM_PRINTSETTING:
-			{
-				if( m_pPrintPreview ){
-					m_pPrintPreview->OnChangeSetting();
-				}
-			}
-			break;
+
 		default:
 			break;
 		}
 		return 0L;
+
 	case MYWM_SAVEEDITSTATE:
-		{
-			if( m_pPrintPreview ){
-				// 一時的に設定を戻す
-				SelectCharWidthCache( CWM_FONT_EDIT, CWM_CACHE_NEUTRAL );
-			}
-			// フォント変更前の座標の保存
-			m_posSaveAry = SavePhysPosOfAllView();
-			if( m_pPrintPreview ){
-				// 設定を戻す
-				SelectCharWidthCache( CWM_FONT_PRINT, CWM_CACHE_LOCAL );
-			}
-		}
+		// フォント変更前の座標の保存
+		m_posSaveAry = SavePhysPosOfAllView();
 		return 0L;
+
 	case MYWM_SETACTIVEPANE:
 		if( -1 == (int)wParam ){
+			int nPane;
 			if( 0 == lParam ){
 				nPane = m_cSplitterWnd.GetFirstPane();
 			}else{
 				nPane = m_cSplitterWnd.GetLastPane();
 			}
-			this->SetActivePane( nPane );
+			SetActivePane(nPane);
 		}
 		return 0L;
 
@@ -1961,16 +1934,18 @@ LRESULT CEditWnd::DispatchEvent(
 		return 0;
 
 	case WM_NCACTIVATE:
+	{
 		// 編集ウィンドウ切替中（タブまとめ時）はタイトルバーのアクティブ／非アクティブ状態をできるだけ変更しないように（１）	// 2007.04.03 ryoji
 		// 前面にいるのが編集ウィンドウならアクティブ状態を保持する
 		if( m_pShareData->m_sFlags.m_bEditWndChanging && IsSakuraMainWindow(::GetForegroundWindow()) ){
 			wParam = TRUE;	// アクティブ
 		}
-		lRes = DefWindowProc( hwnd, uMsg, wParam, lParam );
+		const auto lRes = Base::DispatchEvent(hWnd, uMsg, wParam, lParam);
 		if( nullptr == m_cStatusBar.GetStatusHwnd() ){
 			PrintMenubarMessage( nullptr );
 		}
 		return lRes;
+	}
 
 	case WM_SETTEXT:
 		// 編集ウィンドウ切替中（タブまとめ時）はタイトルバーのアクティブ／非アクティブ状態をできるだけ変更しないように（２）	// 2007.04.03 ryoji
@@ -2627,7 +2602,7 @@ IFACEMETHODIMP CDropTarget_CEditWnd::DragEnter(
 
 	if (
 		// 印刷プレビューでは受け付けない
-		GetEditWnd().m_pPrintPreview ||
+		GetEditWnd().IsInPreviewMode() ||
 		// 右ボタンファイルドロップの場合だけ処理する
 		!(MK_RBUTTON & dwKeyState) ||
 		!IsDataAvailable(pDataObject, CF_HDROP))
@@ -2845,98 +2820,57 @@ void CEditWnd::OnSysMenuTimer( void ) //by 鬼(2)
 	m_IconClicked = icNone;
 }
 
-//@@@ 2002.01.14 YAZAKI 印刷プレビューをCPrintPreviewに独立させたことによる変更
-
-/* 印刷プレビューモードのオン/オフ */
-void CEditWnd::PrintPreviewModeONOFF( void )
+std::vector<HWND> CEditWnd::GetChildWndHANDLES()
 {
-	HMENU	hMenu;
-	HWND	hwndToolBar;
+	// 子ウィンドウをリストに入れる
+	auto vChildren = std::vector{
+		m_cSplitterWnd.GetHwnd(),
+		m_cToolbar.GetRebarHwnd() ? m_cToolbar.GetRebarHwnd() : m_cToolbar.GetToolbarHwnd(),
+		m_cStatusBar.GetStatusHwnd(),
+		m_cFuncKeyWnd.GetHwnd(),
+		m_cTabWnd.GetHwnd(),
+		m_cMiniMapView.GetHwnd(),
+	};
 
-	// 2006.06.17 ryoji Rebar があればそれをツールバー扱いする
-	hwndToolBar = (nullptr != m_cToolbar.GetRebarHwnd())? m_cToolbar.GetRebarHwnd(): m_cToolbar.GetToolbarHwnd();
-
-	/* 印刷プレビューモードか */
-//@@@ 2002.01.14 YAZAKI 印刷プレビューをCPrintPreviewに独立させたことによる変更
-	if( m_pPrintPreview ){
-//@@@ 2002.01.14 YAZAKI 印刷プレビューをCPrintPreviewに独立させたことによる変更
-		/*	印刷プレビューモードを解除します。	*/
-		m_pPrintPreview = nullptr;	//	NULLか否かで、プリントプレビューモードか判断するため。
-
-		/*	通常モードに戻す	*/
-		::ShowWindow( this->m_cSplitterWnd.GetHwnd(), SW_SHOW );
-		::ShowWindow( hwndToolBar, SW_SHOW );	// 2006.06.17 ryoji
-		::ShowWindow( m_cStatusBar.GetStatusHwnd(), SW_SHOW );
-		::ShowWindow( m_cFuncKeyWnd.GetHwnd(), SW_SHOW );
-		::ShowWindow( m_cTabWnd.GetHwnd(), SW_SHOW );	//@@@ 2003.06.25 MIK
-		::ShowWindow( m_cDlgFuncList.GetHwnd(), SW_SHOW );	// 2010.06.25 ryoji
-		if( m_cMiniMapView.GetHwnd() ){
-			::ShowWindow( m_cMiniMapView.GetHwnd(), SW_SHOW );
-		}
-
-		// その他のモードレスダイアログも戻す	// 2010.06.25 ryoji
-		::ShowWindow( m_cDlgFind.GetHwnd(), SW_SHOW );
-		::ShowWindow( m_cDlgReplace.GetHwnd(), SW_SHOW );
-		::ShowWindow( m_cDlgGrep.GetHwnd(), SW_SHOW );
-
-		::SetFocus( GetHwnd() );
-
-		// メニューを動的に作成するように変更
-		//hMenu = ::LoadMenu( G_AppInstance(), MAKEINTRESOURCE( IDR_MENU1 ) );
-		//::SetMenu( GetHwnd(), hMenu );
-		//::DrawMenuBar( GetHwnd() );
-		LayoutMainMenu();				// 2010/5/16 Uchi
-
-//@@@ 2002.01.14 YAZAKI 印刷プレビューをCPrintPreviewに独立させたことによる変更
-		::InvalidateRect( GetHwnd(), nullptr, TRUE );
-	}else{
-//@@@ 2002.01.14 YAZAKI 印刷プレビューをCPrintPreviewに独立させたことによる変更
-		/*	通常モードを隠す	*/
-		hMenu = ::GetMenu( GetHwnd() );
-		//	Jun. 18, 2001 genta Print Previewではメニューを削除
-		::SetMenu( GetHwnd(), nullptr );
-		::DestroyMenu( hMenu );
-		::DrawMenuBar( GetHwnd() );
-
-		::ShowWindow( this->m_cSplitterWnd.GetHwnd(), SW_HIDE );
-		::ShowWindow( hwndToolBar, SW_HIDE );	// 2006.06.17 ryoji
-		::ShowWindow( m_cStatusBar.GetStatusHwnd(), SW_HIDE );
-		::ShowWindow( m_cFuncKeyWnd.GetHwnd(), SW_HIDE );
-		::ShowWindow( m_cTabWnd.GetHwnd(), SW_HIDE );	//@@@ 2003.06.25 MIK
-		::ShowWindow( m_cDlgFuncList.GetHwnd(), SW_HIDE );	// 2010.06.25 ryoji
-		if( m_cMiniMapView.GetHwnd() ){
-			::ShowWindow( m_cMiniMapView.GetHwnd(), SW_HIDE );
-		}
-
-		// その他のモードレスダイアログも隠す	// 2010.06.25 ryoji
-		::ShowWindow( m_cDlgFind.GetHwnd(), SW_HIDE );
-		::ShowWindow( m_cDlgReplace.GetHwnd(), SW_HIDE );
-		::ShowWindow( m_cDlgGrep.GetHwnd(), SW_HIDE );
-
-//@@@ 2002.01.14 YAZAKI 印刷プレビューをCPrintPreviewに独立させたことによる変更
-		m_pPrintPreview = std::make_unique<CPrintPreview>(this);
-		/* 現在の印刷設定 */
-		m_pPrintPreview->SetPrintSetting(
-			&m_pShareData->m_PrintSettingArr[
-				GetDocument()->m_cDocType.GetDocumentAttribute().m_nCurrentPrintSetting]
-		);
-
-		//	プリンターの情報を取得。
-
-		/* 現在のデフォルトプリンターの情報を取得 */
-		BOOL bRes;
-		bRes = m_pPrintPreview->GetDefaultPrinterInfo();
-		if( !bRes ){
-			TopInfoMessage( GetHwnd(), LS(STR_ERR_DLGEDITWND14) );
-			return;
-		}
-
-		/* 印刷設定の反映 */
-//@@@ 2002.01.14 YAZAKI 印刷プレビューをCPrintPreviewに独立させたことによる変更
-		m_pPrintPreview->OnChangePrintSetting();
-		::InvalidateRect( GetHwnd(), nullptr, TRUE );
-		::UpdateWindow( GetHwnd() /* m_pPrintPreview->GetPrintPreviewBarHANDLE() */);
+	if (m_cDlgFuncList.IsDocking()) {
+		vChildren.emplace_back(m_cDlgFuncList.GetHwnd());	//ポップアップ表示時は要らない
 	}
+
+	return vChildren;
+}
+
+/*!
+ * @brief 印刷プレビューモードのオン/オフ
+ *
+ * @date 2002/01/14 YAZAKI 印刷プレビューをCPrintPreviewに独立させたことによる変更
+ */
+void CEditWnd::PrintPreviewModeONOFF()
+{
+	// 編集ウィンドウのハンドル
+	const auto hWnd = GetHwnd();
+
+	bool bToPreviewMode = false;
+
+	// 通常モード → 印刷プレビューモード
+	if (!IsInPreviewMode())
+	{
+		// 印刷プレビューモードに入る
+		m_pPrintPreview = std::make_unique<CPrintPreview>(this);
+
+		// 入れたかどうかをフラグ変数で受け取る
+		bToPreviewMode = m_pPrintPreview->AttachWnd(hWnd);
+	}
+
+	// 印刷プレビューモード → 通常モード
+	if (!bToPreviewMode)
+	{
+		// 印刷プレビューモードから出る
+		m_pPrintPreview = nullptr;	//	NULLか否かで、プリントプレビューモードか判断するため。
+	}
+
+	InvalidateRect(hWnd, nullptr, TRUE);
+	UpdateWindow(hWnd);
+
 	return;
 }
 
@@ -3196,54 +3130,7 @@ LRESULT CEditWnd::OnSize2( WPARAM wParam, LPARAM lParam, bool bUpdateStatus )
 	);
 	//@@@ To 2003.05.31 MIK
 
-	/* 印刷プレビューモードか */
-//@@@ 2002.01.14 YAZAKI 印刷プレビューをCPrintPreviewに独立させたことによる変更
-	if( !m_pPrintPreview ){
-		return 0L;
-	}
-	return m_pPrintPreview->OnSize(wParam, lParam);
-}
-
-/* WM_PAINT 描画処理 */
-LRESULT CEditWnd::OnPaint(
-	HWND			hwnd,	// handle of window
-	UINT			uMsg,	// message identifier
-	WPARAM			wParam,	// first message parameter
-	LPARAM			lParam 	// second message parameter
-)
-{
-//@@@ 2002.01.14 YAZAKI 印刷プレビューをCPrintPreviewに独立させたことによる変更
-	/* 印刷プレビューモードか */
-	if( !m_pPrintPreview ){
-		PAINTSTRUCT		ps;
-		::BeginPaint( hwnd, &ps );
-		::EndPaint( hwnd, &ps );
-		return 0L;
-	}
-//@@@ 2002.01.14 YAZAKI 印刷プレビューをCPrintPreviewに独立させたことによる変更
-	return m_pPrintPreview->OnPaint(hwnd, uMsg, wParam, lParam);
-}
-
-/* 印刷プレビュー 垂直スクロールバーメッセージ処理 WM_VSCROLL */
-LRESULT CEditWnd::OnVScroll( WPARAM wParam, LPARAM lParam )
-{
-	/* 印刷プレビューモードか */
-	if( !m_pPrintPreview ){
-		return 0;
-	}
-//@@@ 2002.01.14 YAZAKI 印刷プレビューをCPrintPreviewに独立させたことによる変更
-	return m_pPrintPreview->OnVScroll(wParam, lParam);
-}
-
-/* 印刷プレビュー 水平スクロールバーメッセージ処理 */
-LRESULT CEditWnd::OnHScroll( WPARAM wParam, LPARAM lParam )
-{
-//@@@ 2002.01.14 YAZAKI 印刷プレビューをCPrintPreviewに独立させたことによる変更
-	/* 印刷プレビューモードか */
-	if( !m_pPrintPreview ){
-		return 0;
-	}
-	return m_pPrintPreview->OnHScroll( wParam, lParam );
+	return 0L;
 }
 
 LRESULT CEditWnd::OnLButtonDown( [[maybe_unused]] WPARAM wParam, LPARAM lParam )
@@ -3286,6 +3173,9 @@ LRESULT CEditWnd::OnLButtonUp( [[maybe_unused]] WPARAM wParam, [[maybe_unused]] 
 */
 LRESULT CEditWnd::OnMouseMove( WPARAM wParam, LPARAM lParam )
 {
+	UNREFERENCED_PARAMETER(wParam);
+	UNREFERENCED_PARAMETER(lParam);
+
 	//by 鬼
 	if(m_IconClicked != icNone)
 	{
@@ -3312,21 +3202,7 @@ LRESULT CEditWnd::OnMouseMove( WPARAM wParam, LPARAM lParam )
 		return 0;
 	}
 
-//@@@ 2002.01.14 YAZAKI 印刷プレビューをCPrintPreviewに独立させたことによる変更
-	if (!m_pPrintPreview){
-		return 0;
-	}
-	else {
-		return m_pPrintPreview->OnMouseMove( wParam, lParam );
-	}
-}
-
-LRESULT CEditWnd::OnMouseWheel( WPARAM wParam, LPARAM lParam )
-{
-	if( m_pPrintPreview ){
-		return m_pPrintPreview->OnMouseWheel( wParam, lParam );
-	}
-	return Views_DispatchEvent( GetHwnd(), WM_MOUSEWHEEL, wParam, lParam );
+	return 0;
 }
 
 /** マウスホイール処理
@@ -3335,9 +3211,6 @@ LRESULT CEditWnd::OnMouseWheel( WPARAM wParam, LPARAM lParam )
 */
 BOOL CEditWnd::DoMouseWheel( WPARAM wParam, LPARAM lParam )
 {
-//@@@ 2002.01.14 YAZAKI 印刷プレビューをCPrintPreviewに独立させたことによる変更
-	/* 印刷プレビューモードか */
-	if( !m_pPrintPreview ){
 		// 2006.03.26 ryoji by assitance with John タブ上ならウィンドウ切り替え
 		if( m_pShareData->m_Common.m_sTabBar.m_bChgWndByWheel && nullptr != m_cTabWnd.m_hwndTab )
 		{
@@ -3412,8 +3285,6 @@ BOOL CEditWnd::DoMouseWheel( WPARAM wParam, LPARAM lParam )
 			}
 		}
 		return FALSE;	// 処理しなかった
-	}
-	return FALSE;	// 処理しなかった
 }
 
 /* 印刷ページ設定
@@ -3429,7 +3300,7 @@ BOOL CEditWnd::OnPrintPageSetting( void )
 
 	nCurrentPrintSetting = GetDocument()->m_cDocType.GetDocumentAttribute().m_nCurrentPrintSetting;
 	if( m_pPrintPreview ){
-		nLineNumberColumns = GetActiveView().GetTextArea().DetectWidthOfLineNumberArea_calculate(m_pPrintPreview->m_pLayoutMgr_Print); // 印刷プレビュー時は文書の桁数 2013.5.10 aroka
+		nLineNumberColumns = GetActiveView().GetTextArea().DetectWidthOfLineNumberArea_calculate(m_pPrintPreview->GetLayoutMgr()); // 印刷プレビュー時は文書の桁数 2013.5.10 aroka
 	}else{
 		nLineNumberColumns = 3; // ファイルメニューからの設定時は最小値 2013.5.10 aroka
 	}
@@ -3472,14 +3343,6 @@ BOOL CEditWnd::OnPrintPageSetting( void )
 			if( bChangePrintSettingNo ){
 				m_pPrintPreview->SetPrintSetting( &m_pShareData->m_PrintSettingArr[GetDocument()->m_cDocType.GetDocumentAttribute().m_nCurrentPrintSetting] );
 			}
-
-			/* 印刷プレビュー スクロールバー初期化 */
-			//m_pPrintPreview->InitPreviewScrollBar();
-
-			/* 印刷設定の反映 */
-			// m_pPrintPreview->OnChangePrintSetting( );
-
-			//::InvalidateRect( GetHwnd(), NULL, TRUE );
 		}
 		CAppNodeGroupHandle(0).SendMessageToAllEditors(
 			MYWM_CHANGESETTING,

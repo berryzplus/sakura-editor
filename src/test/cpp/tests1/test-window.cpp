@@ -2070,10 +2070,38 @@ TEST_F(EditWndTest, DISABLED_OnSize101)	// パラメーター不正の考慮が�
 	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, WM_SIZE, SIZE_RESTORED, 0L), IsFalse());
 }
 
-TEST_F(EditWndTest, DISABLED_OnSetFocus101)	// パラメーター不正の考慮がないので呼べない
+TEST_F(EditWndTest, CPrintPreview_OnSize001)
+{
+	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
+	HWND hWndEdit = nullptr;
+	FORWARD_WM_SIZE(hWndEdit, SIZE_RESTORED, 720, 480, printPreview->DispatchEvent);
+}
+
+TEST_F(EditWndTest, CPrintPreview_OnSize002)
+{
+	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
+	HWND hWndEdit = nullptr;
+	FORWARD_WM_SIZE(hWndEdit, SIZE_MAXIMIZED, 720, 480, printPreview->DispatchEvent);
+}
+
+TEST_F(EditWndTest, CPrintPreview_OnSize003)
+{
+	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
+	HWND hWndEdit = nullptr;
+	FORWARD_WM_SIZE(hWndEdit, SIZE_MINIMIZED, 720, 480, printPreview->DispatchEvent);
+}
+
+TEST_F(EditWndTest, OnSetFocus001)
 {
 	HWND hWndEdit = nullptr;
-	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, WM_SETFOCUS, 0L, 0L), IsFalse());
+	FORWARD_WM_SIZE(hWndEdit, SIZE_RESTORED, 720, 480, pcEditWnd->DispatchEvent);
+}
+
+TEST_F(EditWndTest, CPrintPreview_OnSetFocus001)
+{
+	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
+	HWND hWndEdit = nullptr;
+	printPreview->DispatchEvent(hWndEdit, WM_SETFOCUS, 0L, 0L);
 }
 
 TEST_F(EditWndTest, OnNcCreate001)
@@ -2172,16 +2200,18 @@ TEST_F(EditWndTest, OnWindowPosChanged102)
 	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, WM_WINDOWPOSCHANGED, 0L, LPARAM(&wp)), IsFalse());
 }
 
-TEST_F(EditWndTest, OnHScroll101)
+TEST_F(EditWndTest, CPrintPreview_OnHScroll001)
 {
+	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
 	HWND hWndEdit = nullptr;
-	pcEditWnd->DispatchEvent(hWndEdit, WM_HSCROLL, MAKEWPARAM(SB_LINELEFT, 0), 0L);
+	FORWARD_WM_HSCROLL(hWndEdit, nullptr, SB_LINELEFT, 0, printPreview->DispatchEvent);
 }
 
-TEST_F(EditWndTest, OnVScroll101)
+TEST_F(EditWndTest, CPrintPreview_OnVScroll001)
 {
+	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
 	HWND hWndEdit = nullptr;
-	pcEditWnd->DispatchEvent(hWndEdit, WM_VSCROLL, MAKEWPARAM(SB_LINEUP, 0), 0L);
+	FORWARD_WM_VSCROLL(hWndEdit, nullptr, SB_LINEUP, 0, printPreview->DispatchEvent);
 }
 
 TEST_F(EditWndTest, OnMenuSelect001)
@@ -2281,10 +2311,93 @@ TEST_F(EditWndTest, OnCommand102)
 	GetDllShareData().m_sHistory.m_nOPENFOLDERArrNum = 0;
 }
 
+TEST_F(EditWndTest, CPrintPreview_OnCommand001)
+{
+	pcEditWnd->PrintPreviewModeONOFF();
+	EXPECT_TRUE(pcEditWnd->IsInPreviewMode());
+	EXPECT_THAT(CPrintPreview::GetPrintPreviewBarHANDLE(), IsNull());
+	HWND hWndEdit = pcEditWnd->GetHwnd();
+	FORWARD_WM_COMMAND(hWndEdit, IDCANCEL, nullptr, BN_CLICKED, CPrintPreview::PrintPreviewBar_DlgProc);
+	EXPECT_FALSE(pcEditWnd->IsInPreviewMode());
+}
+
+TEST_F(EditWndTest, CPrintPreview_OnCommand002)
+{
+	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
+	HWND hWndEdit = pcEditWnd->GetHwnd();
+	FORWARD_WM_COMMAND(hWndEdit, IDC_BUTTON_ZOOMUP, nullptr, BN_CLICKED, printPreview->DispatchEvent);
+}
+
+TEST_F(EditWndTest, CPrintPreview_OnCommand003)
+{
+	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
+	HWND hWndEdit = pcEditWnd->GetHwnd();
+	FORWARD_WM_COMMAND(hWndEdit, IDC_BUTTON_ZOOMDOWN, nullptr, BN_CLICKED, printPreview->DispatchEvent);
+}
+
+TEST_F(EditWndTest, CPrintPreview_OnCommand004)
+{
+	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
+	HWND hWndEdit = pcEditWnd->GetHwnd();
+	FORWARD_WM_COMMAND(hWndEdit, IDC_BUTTON_PREVPAGE, nullptr, BN_CLICKED, printPreview->DispatchEvent);
+}
+
+TEST_F(EditWndTest, CPrintPreview_OnCommand005)
+{
+	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
+	HWND hWndEdit = pcEditWnd->GetHwnd();
+	FORWARD_WM_COMMAND(hWndEdit, IDC_BUTTON_NEXTPAGE, nullptr, BN_CLICKED, printPreview->DispatchEvent);
+}
+
+TEST_F(EditWndTest, CPrintPreview_OnCommand006)
+{
+	auto& cDlgInput1 = static_cast<MockCDlgInput1&>(*CDlgInput1::getInstance());
+	EXPECT_CALL(cDlgInput1, DoModal(_, _, _, _, _))
+		.WillOnce(Invoke([] (HWND, LPCWSTR, LPCWSTR, LPWSTR pBuffer, size_t cchBuffer) -> BOOL {
+			::wcscpy_s(pBuffer, cchBuffer, L"1");
+			return TRUE;
+		}));
+
+	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
+	HWND hWndEdit = pcEditWnd->GetHwnd();
+	FORWARD_WM_COMMAND(hWndEdit, IDC_BUTTON_DIRECTPAGE, nullptr, BN_CLICKED, printPreview->DispatchEvent);
+}
+
+TEST_F(EditWndTest, CPrintPreview_OnCommand007)
+{
+	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
+	HWND hWndEdit = pcEditWnd->GetHwnd();
+	FORWARD_WM_COMMAND(hWndEdit, IDC_CHECK_ANTIALIAS, nullptr, BN_CLICKED, printPreview->DispatchEvent);
+}
+
+TEST_F(EditWndTest, CPrintPreview_OnCommand008)
+{
+	// 表示されたモーダルダイアログをキャンセルボタンで閉じる
+	dialog::ModalDialogCloser closer(L"印刷ページ設定");
+
+	pcEditWnd->PrintPreviewModeONOFF();
+	EXPECT_TRUE(pcEditWnd->IsInPreviewMode());
+	auto printPreview = pcEditWnd->m_pPrintPreview.get();
+	HWND hWndEdit = pcEditWnd->GetHwnd();
+	FORWARD_WM_COMMAND(hWndEdit, IDC_BUTTON_PRINTSETTING, nullptr, BN_CLICKED, printPreview->DispatchEvent);
+	FORWARD_WM_COMMAND(hWndEdit, IDCANCEL, nullptr, BN_CLICKED, printPreview->DispatchEvent);
+	EXPECT_FALSE(pcEditWnd->IsInPreviewMode());
+}
+
 TEST_F(EditWndTest, DISABLED_OnSysCommand101)	// パラメーター不正の考慮がないので呼べない
 {
 	HWND hWndEdit = nullptr;
 	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, WM_SYSCOMMAND, SC_CLOSE, 0L), IsFalse());
+}
+
+TEST_F(EditWndTest, CPrintPreview_OnSysCommand101)
+{
+	pcEditWnd->PrintPreviewModeONOFF();
+	EXPECT_TRUE(pcEditWnd->IsInPreviewMode());
+	auto printPreview = pcEditWnd->m_pPrintPreview.get();
+	HWND hWndEdit = pcEditWnd->GetHwnd();
+	FORWARD_WM_SYSCOMMAND(hWndEdit, SC_CLOSE, 0, 0, printPreview->DispatchEvent);
+	EXPECT_FALSE(pcEditWnd->IsInPreviewMode());
 }
 
 TEST_F(EditWndTest, OnTimer101)
@@ -2419,16 +2532,64 @@ TEST_F(EditWndTest, OnMyWmAllowActivate101)
 	pcEditWnd->DispatchEvent(hWndEdit, MYWM_ALLOWACTIVATE, 0L, 0L);
 }
 
+TEST_F(EditWndTest, OnMyWmChangeSetting002)
+{
+	HWND hWndEdit = nullptr;
+	pcEditWnd->DispatchEvent(hWndEdit, MYWM_CHANGESETTING, 0L, int(PM_CHANGESETTING_FONT));
+}
+
+TEST_F(EditWndTest, OnMyWmChangeSetting003)
+{
+	HWND hWndEdit = nullptr;
+	pcEditWnd->DispatchEvent(hWndEdit, MYWM_CHANGESETTING, 0L, int(PM_CHANGESETTING_FONTSIZE));
+}
+
+TEST_F(EditWndTest, OnMyWmChangeSetting004)
+{
+	HWND hWndEdit = nullptr;
+	pcEditWnd->DispatchEvent(hWndEdit, MYWM_CHANGESETTING, 0L, int(PM_CHANGESETTING_TYPE));
+}
+
+TEST_F(EditWndTest, OnMyWmChangeSetting005)
+{
+	HWND hWndEdit = nullptr;
+	pcEditWnd->DispatchEvent(hWndEdit, MYWM_CHANGESETTING, 0L, int(PM_CHANGESETTING_TYPE2));
+}
+
 TEST_F(EditWndTest, DISABLED_OnMyWmChangeSetting101)	// 副作用が大きいので無効
 {
 	HWND hWndEdit = nullptr;
 	pcEditWnd->DispatchEvent(hWndEdit, MYWM_CHANGESETTING, 0L, int(PM_CHANGESETTING_ALL));
 }
 
+TEST_F(EditWndTest, OnMyWmChangeSetting102)
+{
+	HWND hWndEdit = nullptr;
+	pcEditWnd->DispatchEvent(hWndEdit, MYWM_CHANGESETTING, 0L, int(PM_PRINTSETTING));
+}
+
+TEST_F(EditWndTest, CPrintPreview_OnMyWmChangeSetting001)
+{
+	pcEditWnd->PrintPreviewModeONOFF();
+	EXPECT_TRUE(pcEditWnd->IsInPreviewMode());
+	auto printPreview = pcEditWnd->m_pPrintPreview.get();
+	HWND hWndEdit = nullptr;
+	printPreview->DispatchEvent(hWndEdit, MYWM_CHANGESETTING, 0L, int(PM_PRINTSETTING));
+	pcEditWnd->PrintPreviewModeONOFF();
+	EXPECT_FALSE(pcEditWnd->IsInPreviewMode());
+}
+
 TEST_F(EditWndTest, OnMyWmSaveEditState101)
 {
 	HWND hWndEdit = nullptr;
 	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, MYWM_SAVEEDITSTATE, 0L, 0L), IsFalse());
+}
+
+TEST_F(EditWndTest, CPrintPreview_OnMyWmSaveEditState101)
+{
+	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
+	HWND hWndEdit = nullptr;
+	printPreview->DispatchEvent(hWndEdit, MYWM_SAVEEDITSTATE, 0L, 0L);
 }
 
 TEST_F(EditWndTest, OnMyWmSetActivePane101)
@@ -2488,7 +2649,21 @@ TEST_F(EditWndTest, OnLButtonDown101)
 TEST_F(EditWndTest, OnMouseWheel101)
 {
 	HWND hWndEdit = nullptr;
-	EXPECT_THAT(pcEditWnd->DispatchEvent(hWndEdit, WM_MOUSEWHEEL, MAKEWPARAM(0, WHEEL_DELTA), MAKELPARAM(10, 20)), IsFalse());
+	FORWARD_WM_MOUSEWHEEL(hWndEdit, 360, 240, WHEEL_DELTA, 0, pcEditWnd->DispatchEvent);
+}
+
+TEST_F(EditWndTest, CPrintPreview_OnMouseWheel001)
+{
+	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
+	HWND hWndEdit = nullptr;
+	FORWARD_WM_MOUSEWHEEL(hWndEdit, 360, 240, WHEEL_DELTA, 0, printPreview->DispatchEvent);	
+}
+
+TEST_F(EditWndTest, CPrintPreview_OnMouseWheel002)
+{
+	auto printPreview = std::make_unique<CPrintPreview>(GetEditWndPtr());
+	HWND hWndEdit = nullptr;
+	FORWARD_WM_MOUSEWHEEL(hWndEdit, 360, 240, -WHEEL_DELTA, 0, printPreview->DispatchEvent);	
 }
 
 TEST_F(EditWndTest, OnLButtonUp101)

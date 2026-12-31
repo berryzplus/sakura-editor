@@ -13,31 +13,30 @@
 	Copyright (C) 2008, nasukoji
 	Copyright (C) 2012, ossan (ossan@ongs.net)
 	Copyright (C) 2013, Uchi
-	Copyright (C) 2018-2022, Sakura Editor Organization
+	Copyright (C) 2018-2026, Sakura Editor Organization
 
 	SPDX-License-Identifier: Zlib
 */
 
 #include "StdAfx.h"
-#include "CPrintPreview.h"
-#include "uiparts/HandCursor.h"
+#include "print/CPrintPreview.h"
+
+#include "apiwrap/StdApi.h"
+#include "apiwrap/StdControl.h"
+#include "apiwrap/DarkMode.h"
+#include "config/app_constants.h"
 #include "doc/layout/CLayout.h"
-#include "window/CEditWnd.h"
-#include "dlg/CDlgCancel.h" /// 2002/2/3 aroka from here
-#include "dlg/CDlgInput1.h" /// 2007.02.11 Moca
-#include "CEditApp.h"
+#include "dlg/CDlgCancel.h"
+#include "dlg/CDlgInput1.h"
+#include "env/CSakuraEnvironment.h"
+#include "uiparts/HandCursor.h"
 #include "uiparts/CGraphics.h"
 #include "util/window.h"
 #include "util/shell.h"
-#include "env/CSakuraEnvironment.h"
-// CColorStrategyは本来はCEditViewが必要だが、CEditWnd.hあたりでinclude済み
 #include "view/colors/CColorStrategy.h"
-#include "apiwrap/StdApi.h"
-#include "apiwrap/StdControl.h"
+#include "window/CEditWnd.h"
+
 #include "CSelectLang.h"
-#include "sakura_rc.h"
-#include "config/system_constants.h"
-#include "apiwrap/DarkMode.h"
 
 #define MIN_PREVIEW_ZOOM 10
 #define MAX_PREVIEW_ZOOM 400
@@ -50,32 +49,85 @@
 
 CPrint CPrintPreview::m_cPrint;		//!< 現在のプリンター情報 2003.05.02 かろと
 
+/*!
+ * @brief 印刷プレビューバーのハンドルを取得する
+ */
+/* static */ HWND CPrintPreview::GetPrintPreviewBarHANDLE()
+{
+	const auto& pThis = GetEditWnd().m_pPrintPreview;
+	if (!pThis) return nullptr;
+	return pThis->m_hwndPrintPreviewBar;
+}
+
+/*!
+ * @brief 印刷プレビューバーのダイアログプロシージャ
+ *
+ * 単純転送なので、あえてワンオフ実装にしている。
+ *
+ * @param hWndDlg [in] 宛先ウィンドウのハンドル
+ * @param uMsg [in] メッセージコード
+ * @param wParam [in, opt] 第1パラメーター
+ * @param lParam [in, opt] 第2パラメーター
+ *
+ * @retval 0以外 メッセージは処理済み。システムはDWLP_MSGRESULTを参照する。
+ * @retval 0     メッセージは未処理。システムに処理させる。
+ *
+ * @sa SetDlgMsgResult
+ */
+/* static */ INT_PTR CALLBACK CPrintPreview::PrintPreviewBar_DlgProc(
+	HWND hWndDlg,
+	UINT uMsg,
+	WPARAM wParam,
+	LPARAM lParam
+)
+{
+	// WM_INITDIALOGは初期表示。
+	if (WM_INITDIALOG == uMsg)
+	{
+		// 他ダイアログと同じフォントを適用する
+		UpdateDialogFont(hWndDlg);
+
+		// なめらかチェックを入れる
+		apiwrap::EnableDlgItem(hWndDlg, IDC_CHECK_ANTIALIAS, true);
+
+		return TRUE;	// システムが設定したフォーカスを受け入れる
+	}
+
+	// WM_COMMANDは転送する
+	if (WM_COMMAND == uMsg)
+	{
+		const auto& cEditWnd = GetEditWnd();
+		const auto& pThis = cEditWnd.m_pPrintPreview;
+		const auto hEditWnd = cEditWnd.GetHwnd();
+		FORWARD_WM_COMMAND(hEditWnd, LOWORD(wParam), lParam, HIWORD(wParam), pThis->DispatchEvent);
+
+		// WM_COMMAND に戻り値はない
+
+		return TRUE;
+	}
+
+	// 処理結果を返す。0以外ならシステムはDWLP_MSGRESULTを参照する。
+	return FALSE;
+}
+
 /*! コンストラクタ
 	印刷プレビューを表示するために必要な情報を初期化、領域確保。
 	コントロールも作成する。
 */
-CPrintPreview::CPrintPreview(CEditWnd* pParentWnd ) :
-	m_pParentWnd( pParentWnd )
+CPrintPreview::CPrintPreview(CEditWnd* pParentWnd)
+	: m_pParentWnd(pParentWnd)
 {
-	/* 印刷用のレイアウト情報の作成 */
-	m_pLayoutMgr_Print = new CLayoutMgr;
-
-	/* 印刷プレビュー コントロール 作成 */
-	CreatePrintPreviewControls();
-
-	// 再描画用コンパチブルDC
-	HDC hdc = ::GetDC( pParentWnd->GetHwnd() );
-	m_hdcCompatDC = ::CreateCompatibleDC( hdc );
-	::ReleaseDC( pParentWnd->GetHwnd(), hdc );
 }
 
 CPrintPreview::~CPrintPreview()
 {
-	/* 印刷プレビュー コントロール 破棄 */
-	DestroyPrintPreviewControls();
-	
+	const auto hWnd = GetEditWnd().GetHwnd();
+
+	// 編集ウィンドウをカスタマイズを解除する
+	DetachWnd(hWnd);
+
 	/* 印刷用のレイアウト情報の削除 */
-	delete m_pLayoutMgr_Print;
+	m_pLayoutMgr_Print = nullptr;	//解放する
 	
 	/* フォント幅キャッシュを編集モードに戻す */
 	SelectCharWidthCache( CWM_FONT_EDIT, CWM_CACHE_NEUTRAL );
@@ -87,26 +139,333 @@ CPrintPreview::~CPrintPreview()
 		::SelectObject( m_hdcCompatDC, m_hbmpCompatBMPOld );
 		::DeleteObject( m_hbmpCompatBMP );
 	}
+
 	// 再描画用コンパチブルDC
 	if( m_hdcCompatDC != nullptr ){
 		::DeleteDC( m_hdcCompatDC );
 	}
 }
 
-/*!	印刷プレビュー時の、WM_PAINTを処理
+/*!
+ * @brief 指定したウィンドウをこのクラスに紐付ける
+ *
+ * @param[in] hWnd ウィンドウのハンドル
+ *
+ * @returns 処理結果
+ * @retval true  サブクラス化に成功した
+ * @retval false サブクラス化に失敗した
+ */
+bool CPrintPreview::AttachWnd(HWND hWnd)
+{
+	// 編集ウィンドウをカスタマイズする
+	Base::AttachWnd(hWnd);
 
-	@date 2007.02.11 Moca プレビューを滑らかにする機能．
-		拡大描画してから縮小することでアンチエイリアス効果を出す．
-*/
-LRESULT CPrintPreview::OnPaint(
-	HWND			hwnd,	// handle of window
-	[[maybe_unused]] UINT			uMsg,	// message identifier
-	[[maybe_unused]] WPARAM			wParam,	// first message parameter
-	[[maybe_unused]] LPARAM			lParam 	// second message parameter
+	// ポップアップウィンドウ（モードレスダイアログ）を隠す
+	ShowOwnedPopups(hWnd, FALSE);
+
+	// 子ウィンドウのリストを取得する
+	auto vChildren = m_pParentWnd->GetChildWndHANDLES();
+
+	// 子ウィンドウを非表示にする
+	std::ranges::for_each(vChildren, [](HWND hwnd) {
+			if (hwnd) ::ShowWindow(hwnd, SW_HIDE);
+		});
+
+	using MenuHolder = cxx::ResourceHolder<&::DestroyMenu>;
+
+	// メニューハンドルをスマートポインターに入れる
+	const auto hMenu = ::GetMenu(hWnd);
+	MenuHolder menuHolder{ hMenu };
+
+	// 編集ウィンドウからメニューを削除する
+	SetMenu(hWnd, nullptr);
+
+	CMyRect rc;
+	::GetClientRect(hWnd, &rc);
+
+	const auto cx = rc.Width();
+	const auto cy = rc.Height();
+
+	const auto hInstance = m_pParentWnd->GetAppInstance();
+
+	/* 印刷プレビュー コントロール 作成 */
+	/* 印刷プレビュー 操作バー */
+	m_hwndPrintPreviewBar = ::CreateDialogParam(
+		CSelectLang::getLangRsrcInstance(),		// handle to application instance
+		MAKEINTRESOURCE(IDD_PRINTPREVIEWBAR),	// identifies dialog box template name
+		hWnd,									// handle to owner window
+		CPrintPreview::PrintPreviewBar_DlgProc,	// pointer to dialog box procedure
+		0L
+	);
+
+	{
+		// 印刷プレビューバー高さ -> m_nPreviewBarHeight
+		CMyRect rcDlg{};
+		::GetWindowRect( m_hwndPrintPreviewBar, &rcDlg);
+		m_nPreviewBarHeight = rcDlg.Height();
+	}
+
+	const auto cxVScroll = GetSystemMetrics(SM_CXVSCROLL);
+	const auto cyHScroll = GetSystemMetrics(SM_CYHSCROLL);
+
+	/* 縦スクロールバーの作成 */
+	m_hwndVScrollBar = ::CreateWindowExW(
+		0L,								/* no extended styles			*/
+		WC_SCROLLBAR,					/* scroll bar control class		*/
+		nullptr,						/* text for window title bar	*/
+		WS_CHILD | SBS_VERT,			/* scroll bar styles			*/
+		cx - cxVScroll,					/* horizontal position			*/
+		m_nPreviewBarHeight,			/* vertical position			*/
+		cxVScroll,						/* width of the scroll bar		*/
+		cy - m_nPreviewBarHeight,		/* default height				*/
+		hWnd,							/* handle of main window		*/
+		HMENU(size_t(IDW_VSCROLL)),		/* no menu for a scroll bar		*/
+		hInstance,						/* instance owning this window	*/
+		LPVOID(nullptr)					/* pointer not needed			*/
+	);
+
+	/* 横スクロールバーの作成 */
+	m_hwndHScrollBar = ::CreateWindowEx(
+		0L,									/* no extended styles			*/
+		WC_SCROLLBAR,						/* scroll bar control class		*/
+		nullptr,							/* text for window title bar	*/
+		WS_CHILD | SBS_HORZ,				/* scroll bar styles			*/
+		0,									/* horizontal position			*/
+		cy - cyHScroll,						/* vertical position			*/
+		cx - cxVScroll,						/* width of the scroll bar		*/
+		cyHScroll,							/* default height				*/
+		hWnd,								/* handle of main window		*/
+		HMENU(size_t(IDW_HSCROLL)),			/* no menu for a scroll bar		*/
+		hInstance,							/* instance owning this window	*/
+		LPVOID(nullptr)						/* pointer not needed			*/
+	);
+
+	/* サイズボックスの作成 */
+	m_hwndSizeBox = ::CreateWindowEx(
+		WS_EX_CONTROLPARENT/*0L*/, 							/* no extended styles			*/
+		WC_SCROLLBAR,										/* scroll bar control class		*/
+		nullptr,											/* text for window title bar	*/
+		WS_CHILD | WS_VISIBLE | SBS_SIZEBOX | SBS_SIZEGRIP, /* scroll bar styles			*/
+		cx - cxVScroll,										/* horizontal position			*/
+		cy - cyHScroll,										/* vertical position			*/
+		cxVScroll,											/* width of the scroll bar		*/
+		cyHScroll,											/* default height				*/
+		hWnd, 												/* handle of main window		*/
+		HMENU(size_t(IDW_SIZEBOX)),							/* no menu for a scroll bar 	*/
+		hInstance,											/* instance owning this window	*/
+		LPVOID(nullptr) 									/* pointer not needed			*/
+	);
+
+	DarkMode::setDarkWndSafe(m_hwndPrintPreviewBar);
+	DarkMode::setChildCtrlsTheme(hWnd);
+
+	DrawMenuBar(hWnd);
+
+	::SetWindowPos(m_hwndPrintPreviewBar, nullptr, 0, 0, cx, m_nPreviewBarHeight, SWP_NOZORDER | SWP_SHOWWINDOW | SWP_DRAWFRAME | SWP_NOREPOSITION);
+
+	InitPreviewScrollBar(cx, cy);
+
+	// 再描画用コンパチブルDC
+	WindowDcHolder hdc{ hWnd };
+	hdc = ::GetDC( m_pParentWnd->GetHwnd() );
+	m_hdcCompatDC = ::CreateCompatibleDC( hdc );
+	hdc = nullptr;
+
+	// 現在の印刷設定
+	auto& printSettings = GetDllShareData().m_PrintSettingArr;
+	const auto& typeConfig = GetDocument()->m_cDocType.GetDocumentAttribute();
+	SetPrintSetting(
+		&printSettings[typeConfig.m_nCurrentPrintSetting]
+	);
+
+	// 現在のデフォルトプリンターの情報を取得する
+	if (const auto bRes = GetDefaultPrinterInfo();
+		!bRes)
+	{
+		// L"印刷プレビューを実行する前に、プリンターをインストールしてください。\n"
+		TopInfoMessage( hWnd, LS(STR_ERR_DLGEDITWND14) );
+		return false;
+	}
+
+	// 印刷設定の反映
+	OnChangePrintSetting();
+
+	return true;
+}
+
+/*!
+ * @brief サブクラスを解除する
+ *
+ * @param[in] hWnd ウィンドウのハンドル
+ *
+ * @returns 処理結果
+ * @retval true  サブクラス解除に成功した
+ * @retval false サブクラス解除に失敗した
+ */
+bool CPrintPreview::DetachWnd(HWND hWnd) noexcept
+{
+	// 編集ウィンドウをカスタマイズを解除する
+	Base::DetachWnd(hWnd);
+
+	/* 印刷プレビュー 操作バー 削除 */
+	if ( m_hwndPrintPreviewBar ){
+		::DestroyWindow( m_hwndPrintPreviewBar );
+		m_hwndPrintPreviewBar = nullptr;
+	}
+
+	/* 印刷プレビュー 垂直スクロールバーウィンドウ 削除 */
+	if( m_hwndVScrollBar ){
+		::DestroyWindow( m_hwndVScrollBar );
+		m_hwndVScrollBar = nullptr;
+	}
+
+	/* 印刷プレビュー 水平スクロールバーウィンドウ 削除 */
+	if( m_hwndHScrollBar ){
+		::DestroyWindow( m_hwndHScrollBar );
+		m_hwndHScrollBar = nullptr;
+	}
+
+	/* 印刷プレビュー サイズボックスウィンドウ 削除 */
+	if ( m_hwndSizeBox ){
+		::DestroyWindow( m_hwndSizeBox );
+		m_hwndSizeBox = nullptr;
+	}
+
+	// 子ウィンドウのリストを取得する
+	auto vChildren = m_pParentWnd->GetChildWndHANDLES();
+
+	// 子ウィンドウを再表示する
+	std::ranges::for_each(vChildren, [](HWND hwnd) {
+			if (hwnd) ::ShowWindow(hwnd, SW_SHOW);
+		});
+
+	// メニューを動的に再作成する
+	m_pParentWnd->LayoutMainMenu();
+
+	// ポップアップウィンドウ（モードレスダイアログ）を戻す
+	ShowOwnedPopups(hWnd, TRUE);
+
+	SetFocus(hWnd);
+
+	return true;
+}
+
+/*!
+ * @brief 印刷プレビュー中の編集ウインドウのメッセージ配送
+ *
+ * @param hWnd [in] 宛先ウインドウのハンドル
+ * @param uMsg [in] メッセージコード
+ * @param wParam [in, opt] 第1パラメーター
+ * @param lParam [in, opt] 第2パラメーター
+ * @returns 処理結果 メッセージコードにより異なる
+ */
+LRESULT CPrintPreview::DispatchEvent(
+	HWND hWnd,
+	UINT uMsg,
+	WPARAM wParam,
+	LPARAM lParam
 )
 {
-	PAINTSTRUCT		ps;
-	HDC				hdcOld = ::BeginPaint( hwnd, &ps );
+	switch (uMsg) {
+// clang-format off
+	HANDLE_MSG(hWnd, WM_SIZE,							OnSize);
+	HANDLE_MSG(hWnd, WM_COMMAND,						OnCommand);
+	HANDLE_MSG(hWnd, WM_MOUSEMOVE,						OnMouseMove);
+// clang-format on
+
+	case WM_SETFOCUS:
+		/* 印刷プレビュー 操作バーにフォーカスを当てる */
+		::SetFocus( m_hwndPrintPreviewBar );
+		return 0L;
+
+	case WM_PAINT:
+		if (PAINTSTRUCT	ps;
+			::BeginPaint(hWnd, &ps))
+		{
+			OnPaint(hWnd, ps);
+			::EndPaint(hWnd, &ps);
+		}
+		return 0L;
+
+	case WM_SYSCOMMAND:
+		if (wParam == SC_CLOSE) {
+			// 印刷プレビューを閉じる
+			ExecEditorCommand(F_PRINT_PREVIEW);
+
+			return 0L;
+		}
+		break;
+
+	case WM_HSCROLL:
+		return OnHScroll( wParam, lParam );
+
+	case WM_VSCROLL:
+		return OnVScroll( wParam, lParam );
+
+	case WM_MOUSEWHEEL:
+	{
+		int nScrollCode;
+		if (const auto zDelta = short(HIWORD(wParam)) ;	// wheel rotation
+			0 < zDelta)
+		{
+			nScrollCode = SB_LINEUP;
+		}
+		else
+		{
+			nScrollCode = SB_LINEDOWN;
+		}
+
+		FORWARD_WM_VSCROLL(hWnd, m_hwndVScrollBar, nScrollCode, 0, DispatchEvent);
+
+		return 0;
+	}
+
+	case MYWM_CHANGESETTING:
+		if (const auto select = e_PM_CHANGESETTING_SELECT(lParam);
+			PM_PRINTSETTING == select)
+		{
+			OnChangeSetting();
+			return 0L;
+		}
+		break;
+
+	case MYWM_SAVEEDITSTATE:
+		// 一時的に設定を戻す
+		SelectCharWidthCache( CWM_FONT_EDIT, CWM_CACHE_NEUTRAL );
+
+		// 編集ウィンドウに処理させる
+		Base::DispatchEvent( hWnd, MYWM_SAVEEDITSTATE, wParam, lParam );
+
+		// 設定を戻す
+		SelectCharWidthCache( CWM_FONT_PRINT, CWM_CACHE_LOCAL );
+		return 0L;
+
+	default:
+		break;
+	}
+
+	// あとはデフォルトに任せる
+	return Base::DispatchEvent(hWnd, uMsg, wParam, lParam);
+}
+
+/*!
+ * @brief WM_PAINTハンドラ
+ *
+ * 印刷プレビュー中の描画処理
+ *
+ * 印刷プレビュー時の、WM_PAINTを処理
+ *
+ * @date 2007.02.11 Moca プレビューを滑らかにする機能．
+ *   拡大描画してから縮小することでアンチエイリアス効果を出す．
+ */
+void CPrintPreview::OnPaint(
+	HWND			hWnd,	//<![in] handle of window
+	PAINTSTRUCT&	ps		//<![in] paint struct
+)
+{
+	const auto hwnd = hWnd;
+
+	HDC				hdcOld = ps.hdc;
 	HDC				hdc = m_hdcCompatDC;	//	親ウィンドウのComatibleDCに描く
 
 	/* 印刷プレビュー 操作バー */
@@ -122,16 +481,8 @@ LRESULT CPrintPreview::OnPaint(
 		::MyFillRect( hdc, bmpRc, (HBRUSH)::GetStockObject( GRAY_BRUSH ) );
 	}
 
-	// ツールバー高さ -> nToolBarHeight
-	int nToolBarHeight = 0;
-	if( nullptr != m_hwndPrintPreviewBar ){
-		RECT rc;
-		::GetWindowRect( m_hwndPrintPreviewBar, &rc );
-		nToolBarHeight = rc.bottom - rc.top;
-	}
-
 	// プリンター情報の表示 -> IDD_PRINTPREVIEWBAR右上のSTATICへ
-	WCHAR	szText[1024];
+	StaticString<1024> szText{};
 	ApiWrap::DlgItem_SetText(
 		m_hwndPrintPreviewBar,
 		IDC_STATIC_PRNDEV,
@@ -139,9 +490,9 @@ LRESULT CPrintPreview::OnPaint(
 	);
 
 	// 要素情報の表示 -> IDD_PRINTPREVIEWBAR右下のSTATICへ
-	WCHAR	szPaperName[256];
+	StaticString<256> szPaperName{};
 	CPrint::GetPaperName( m_pPrintSetting->m_mdmDevMode.dmPaperSize , szPaperName );
-	auto_sprintf(
+	auto_sprintf_s(
 		szText,
 		L"%s  %s",
 		szPaperName,
@@ -161,15 +512,12 @@ LRESULT CPrintPreview::OnPaint(
 	::SetMapMode( hdc, MM_ANISOTROPIC );
 
 	// 出力倍率の変更
-	SIZE			sz;
+	SIZE sz{};
 	::GetWindowExtEx( hdc, &sz );
-	int nCx = sz.cx;
-	int nCy = sz.cy;
-	nCx = (int)( ((long)nCx) * 100L / ((long)m_nPreview_Zoom) );
-	nCy = (int)( ((long)nCy) * 100L / ((long)m_nPreview_Zoom) );
+
 	// 作画時は、 COMPAT_BMP_SCALE/COMPAT_BMP_BASE倍の座標 (SetWindowExtExは逆なので反対になる)
-	nCx = (nCx * COMPAT_BMP_BASE) / m_nbmpCompatScale;
-	nCy = (nCy * COMPAT_BMP_BASE) / m_nbmpCompatScale;
+	const auto nCx = ::MulDiv(sz.cx, 100 * COMPAT_BMP_BASE, m_nPreview_Zoom* m_nbmpCompatScale);
+	const auto nCy = ::MulDiv(sz.cy, 100 * COMPAT_BMP_BASE, m_nPreview_Zoom* m_nbmpCompatScale);
 	::SetWindowExtEx( hdc, nCx, nCy, &sz );
 
 	// -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- //
@@ -188,7 +536,7 @@ LRESULT CPrintPreview::OnPaint(
 	::SetViewportOrgEx(
 		hdc,
 		((-1 * m_nPreviewHScrollPos) * m_nbmpCompatScale) / COMPAT_BMP_BASE, 
-		((nToolBarHeight + m_nPreviewVScrollPos) * m_nbmpCompatScale) / COMPAT_BMP_BASE,
+		((m_nPreviewBarHeight + m_nPreviewVScrollPos) * m_nbmpCompatScale) / COMPAT_BMP_BASE,
 		&poViewPortOld
 	);
 
@@ -305,60 +653,97 @@ LRESULT CPrintPreview::OnPaint(
 		);
 		SetStretchBltMode( hdcOld, stretchModeOld );
 	}
-	::EndPaint( hwnd, &ps );
-	return 0L;
 }
 
-LRESULT CPrintPreview::OnSize( WPARAM wParam, LPARAM lParam )
+/*!
+ * @brief WM_SIZEハンドラ
+ *
+ * @param[in] hWnd 宛先ウインドウのハンドル
+ * @param[in] status ステータスコード
+ * @param[in] cx クライアント領域の変更後幅
+ * @param[in] cy クライアント領域の変更後高さ
+ */
+void CPrintPreview::OnSize(
+	HWND hWnd,
+	UINT state,
+	int cx,
+	int cy
+)
 {
-	int	cx = LOWORD( lParam );
-	int	cy = HIWORD( lParam );
-
-	/* 印刷プレビュー 操作バー */
-	int nToolBarHeight = 0;
-	if( nullptr != m_hwndPrintPreviewBar ){
-		RECT			rc;
-		::GetWindowRect( m_hwndPrintPreviewBar, &rc );
-		nToolBarHeight = rc.bottom - rc.top;
-		::MoveWindow( m_hwndPrintPreviewBar, 0, 0, cx, nToolBarHeight, TRUE );
+	if (SIZE_MINIMIZED == state ||
+		SIZE_RESTORED == state &&
+		!::IsIconic(hWnd))
+	{
+		// 最小化されたときは何もしない
+		return;
 	}
 
-	/* 印刷プレビュー 垂直スクロールバーウィンドウ */
-	int	nCxVScroll = ::GetSystemMetrics( SM_CXVSCROLL );
-	int	nCyVScroll = ::GetSystemMetrics( SM_CYVSCROLL );
-	if( nullptr != m_hwndVScrollBar ){
-		::MoveWindow( m_hwndVScrollBar, cx - nCxVScroll, nToolBarHeight, nCxVScroll, cy - nCyVScroll - nToolBarHeight, TRUE );
-	}
-	
-	/* 印刷プレビュー 水平スクロールバーウィンドウ */
-	int	nCxHScroll = ::GetSystemMetrics( SM_CXHSCROLL );
-	int	nCyHScroll = ::GetSystemMetrics( SM_CYHSCROLL );
-	if( nullptr != m_hwndHScrollBar ){
-		::MoveWindow( m_hwndHScrollBar, 0, cy - nCyHScroll, cx - nCxVScroll, nCyHScroll, TRUE );
-	}
-	
-	/* 印刷プレビュー サイズボックスウィンドウ */
-	if( nullptr != m_hwndSizeBox){
-		::MoveWindow( m_hwndSizeBox, cx - nCxVScroll, cy - nCyHScroll, nCxHScroll, nCyVScroll, TRUE );
+	// 編集ウィンドウに処理させる
+	FORWARD_WM_SIZE(hWnd, state, cx, cy, Base::DispatchEvent);
+
+	// SIZEBOX問題
+	UINT uSizeBoxFlags = SWP_SHOWWINDOW | SWP_DRAWFRAME;
+	// 最大化された、または、元に戻した結果最大化表示になった
+	if (SIZE_MAXIMIZED == state ||
+		SIZE_RESTORED == state &&
+		::IsZoomed(hWnd))
+	{
+		// 最大化されたときはサイズボックスを非表示にする
+		uSizeBoxFlags = SWP_HIDEWINDOW;
 	}
 
-	HDC			hdc = ::GetDC( m_pParentWnd->GetHwnd() );
-	int nMapModeOld = ::SetMapMode( hdc, MM_LOMETRIC );
+	const auto cxVScroll = GetSystemMetrics(SM_CXVSCROLL);
+	const auto cyHScroll = GetSystemMetrics(SM_CYHSCROLL);
+
+	struct WindowPos {
+		HWND hWnd;
+		int x;
+		int y;
+		int cx;
+		int cy;
+		UINT uFlags;
+	};
+
+	const std::array defs{
+		WindowPos{ m_hwndPrintPreviewBar, 0, 0, cx, m_nPreviewBarHeight, SWP_NOMOVE | SWP_DRAWFRAME },
+		WindowPos{ m_hwndVScrollBar, cx - cxVScroll, m_nPreviewBarHeight, cxVScroll, cy - m_nPreviewBarHeight, SWP_NOREDRAW },
+		WindowPos{ m_hwndHScrollBar, 0, cy - cyHScroll, cx - cxVScroll, cyHScroll, SWP_NOREDRAW },
+		WindowPos{ m_hwndSizeBox, cx - cxVScroll, cy - cyHScroll, cxVScroll, cyHScroll, SWP_NOSIZE | uSizeBoxFlags },
+	};
+
+	const auto hDWP = ::BeginDeferWindowPos(int(std::ssize(defs)));
+	for (const auto& def : defs) {
+		::DeferWindowPos(
+			hDWP,
+			def.hWnd,
+			nullptr,
+			def.x,
+			def.y,
+			def.cx,
+			def.cy,
+			def.uFlags | SWP_NOZORDER | SWP_NOREPOSITION
+		);
+	}
+	::EndDeferWindowPos(hDWP);
+
+	WindowDcHolder hdc{ hWnd };
+	hdc = ::GetDC( m_pParentWnd->GetHwnd() );
+	const auto nMapModeOld = ::SetMapMode( hdc, MM_LOMETRIC );
 	::SetMapMode( hdc, MM_ANISOTROPIC );
 
 	/* 出力倍率の変更 */
-	SIZE		sz;
+	SIZE sz{};
 	::GetWindowExtEx( hdc, &sz );
-	int nCx = sz.cx;
-	int nCy = sz.cy;
-	nCx = (int)( ((long)nCx) * 100L / ((long)m_nPreview_Zoom) );
-	nCy = (int)( ((long)nCy) * 100L / ((long)m_nPreview_Zoom) );
+
+	const auto nCx = ::MulDiv(sz.cx, 100, m_nPreview_Zoom);
+	const auto nCy = ::MulDiv(sz.cy, 100, m_nPreview_Zoom);
 	::SetWindowExtEx( hdc, nCx, nCy, &sz );
 
 	/* ビューのサイズ */
-	POINT		po;
+	POINT po{};
 	po.x = m_nPreview_PaperAllWidth + m_nPreview_ViewMarginLeft * 2;
 	po.y = m_nPreview_PaperAllHeight + m_nPreview_ViewMarginTop * 2;
+
 	::LPtoDP( hdc, &po, 1 );
 
 	/* 再描画用メモリＢＭＰ */
@@ -366,20 +751,20 @@ LRESULT CPrintPreview::OnSize( WPARAM wParam, LPARAM lParam )
 		::SelectObject( m_hdcCompatDC, m_hbmpCompatBMPOld );	/* 再描画用メモリＢＭＰ(OLD) */
 		::DeleteObject( m_hbmpCompatBMP );
 	}
+
 	// 2007.02.11 Moca プレビューを滑らかにする
-	if( BST_CHECKED == ::IsDlgButtonChecked( m_hwndPrintPreviewBar, IDC_CHECK_ANTIALIAS ) ){
-		m_nbmpCompatScale = COMPAT_BMP_SCALE;
-	}else{
+	m_nbmpCompatScale = apiwrap::IsDlgButtonChecked(m_hwndPrintPreviewBar, IDC_CHECK_ANTIALIAS)
+		? COMPAT_BMP_SCALE
 		// Win9x: BASE = SCALE で 1:1
-		m_nbmpCompatScale = COMPAT_BMP_BASE;
-	}
+		: COMPAT_BMP_BASE;
+
 	m_hbmpCompatBMP = ::CreateCompatibleBitmap( hdc, (cx * m_nbmpCompatScale + COMPAT_BMP_BASE - 1) / COMPAT_BMP_BASE,
 		(cy * m_nbmpCompatScale + COMPAT_BMP_BASE - 1) / COMPAT_BMP_BASE);
 	m_hbmpCompatBMPOld = (HBITMAP)::SelectObject( m_hdcCompatDC, m_hbmpCompatBMP );
 
 	::SetMapMode( hdc, nMapModeOld );
 
-	::ReleaseDC( m_pParentWnd->GetHwnd(), hdc );
+	hdc = nullptr;
 
 	/* 印刷プレビュー：ビュー幅(ピクセル) */
 	m_nPreview_ViewWidth = abs( po.x );
@@ -388,31 +773,14 @@ LRESULT CPrintPreview::OnSize( WPARAM wParam, LPARAM lParam )
 	m_nPreview_ViewHeight = abs( po.y );
 	
 	/* 印刷プレビュー スクロールバー初期化 */
-	InitPreviewScrollBar();
-	
-	/* 印刷プレビュー スクロールバーの初期化 */
+	InitPreviewScrollBar(cx, cy);
 	
 	m_pParentWnd->SetDragPosOrg(CMyPoint(0,0));
 	m_pParentWnd->SetDragMode(true);
-	OnMouseMove( 0, MAKELONG( 0, 0 ) );
+	FORWARD_WM_MOUSEMOVE(hWnd, 0, 0, 0UL, DispatchEvent);
 	m_pParentWnd->SetDragMode(false);
-	//	SizeBox問題テスト
-	if( nullptr != m_hwndSizeBox ){
-		if( wParam == SIZE_MAXIMIZED ){
-			::ShowWindow( m_hwndSizeBox, SW_HIDE );
-		}else
-		if( wParam == SIZE_RESTORED ){
-			if( ::IsZoomed( m_pParentWnd->GetHwnd() ) ){
-				::ShowWindow( m_hwndSizeBox, SW_HIDE );
-			}else{
-				::ShowWindow( m_hwndSizeBox, SW_SHOW );
-			}
-		}else{
-			::ShowWindow( m_hwndSizeBox, SW_SHOW );
-		}
-	}
-	::InvalidateRect( m_pParentWnd->GetHwnd(), nullptr, TRUE );
-	return 0L;
+
+	::InvalidateRect( hWnd, nullptr, TRUE );
 }
 
 /*!
@@ -555,23 +923,115 @@ LRESULT CPrintPreview::OnHScroll( WPARAM wParam, LPARAM lParam )
 	return 0;
 }
 
-LRESULT CPrintPreview::OnMouseMove( [[maybe_unused]] WPARAM wParam, LPARAM lParam )
+/*!
+ * @brief WM_COMMANDハンドラ
+ *
+ * 印刷プレビュー時編集ウィンドウのコマンド処理
+ *
+ * @param[in] hWnd 宛先ウィンドウのハンドル
+ * @param[in] id 送信元コントロールのID
+ * @param[in, opt] hWndCtl 送信元コントロールのハンドル
+ * @param[in, opt] notifyCode 通知コード
+ *
+ * @note このメッセージに戻り値はありません。
+ */
+void CPrintPreview::OnCommand(HWND hWnd, int id, HWND, UINT notifyCode)
 {
+	if (BN_CLICKED != notifyCode)
+	{
+		return;
+	}
+
+	switch (id) {
+	case IDC_BUTTON_PRINTERSELECT:
+	{
+		// PRINTDLGを初期化
+		PRINTDLG pd{};
+		pd.Flags = PD_PRINTSETUP | PD_NONETWORKBUTTON;
+		pd.hwndOwner = hWnd;
+
+		if (m_cPrint.PrintDlg( &pd, &m_pPrintSettingOrg->m_mdmDevMode )) {
+			// 用紙サイズと用紙方向を反映させる 2003.05.03 かろと
+			m_pPrintSettingOrg->m_nPrintPaperSize = m_pPrintSettingOrg->m_mdmDevMode.dmPaperSize;
+			m_pPrintSettingOrg->m_nPrintPaperOrientation = m_pPrintSettingOrg->m_mdmDevMode.dmOrientation;
+			/* 印刷プレビュー スクロールバー初期化 */
+			CAppNodeGroupHandle(0).SendMessageToAllEditors(
+				MYWM_CHANGESETTING,
+				(WPARAM)0,
+				(LPARAM)PM_PRINTSETTING,
+				hWnd
+			);
+		}
+		break;
+	}
+
+	case IDC_BUTTON_PRINTSETTING:
+		ExecEditorCommand(F_PRINT_PAGESETUP);
+		break;
+
+	case IDC_BUTTON_ZOOMUP:
+		OnPreviewZoom(TRUE);
+		break;
+
+	case IDC_BUTTON_ZOOMDOWN:
+		OnPreviewZoom(FALSE);
+		break;
+
+	case IDC_BUTTON_PREVPAGE:
+		OnPreviewGoPage(m_nCurPageNum - 1);
+		break;
+
+	case IDC_BUTTON_NEXTPAGE:
+		OnPreviewGoPage(m_nCurPageNum + 1);
+		break;
+
+	case IDC_BUTTON_DIRECTPAGE:
+		OnPreviewGoDirectPage();
+		break;
+
+	case IDC_CHECK_ANTIALIAS:
+		// チェック時、2倍(COMPAT_BMP_SCALE/COMPAT_BMP_BASE)サイズでレンダリングする
+		::InvalidateRect(hWnd, nullptr, TRUE);
+		break;
+
+	case IDC_BUTTON_HELP:
+		MyWinHelp(hWnd, HELP_CONTEXT, ::FuncID_To_HelpContextID(F_PRINT_PREVIEW));
+		break;
+
+	case IDOK:
+		/* 印刷実行 */
+		OnPrint();
+		break;
+
+	case IDCANCEL:
+		// 印刷プレビューを閉じる
+		ExecEditorCommand(F_PRINT_PREVIEW);
+		break;
+
+	default:
+		break;
+	}
+}
+
+void CPrintPreview::OnMouseMove(HWND hWnd, int x, int y, UINT keyFlags)
+{
+	// 編集ウィンドウに処理させる
+	FORWARD_WM_MOUSEMOVE(hWnd, x, y, keyFlags, m_pParentWnd->DispatchEvent);
+
 	/* 手カーソル */
 	SetHandCursor();		// Hand Cursorを設定 2013/1/29 Uchi
-	if( !m_pParentWnd->GetDragMode() ){
-		return 0;
-	}
-//	WPARAM		fwKeys = wParam;			// key flags
-	int			xPos = LOWORD( lParam );	// horizontal position of cursor
-	int			yPos = HIWORD( lParam );	// vertical position of cursor
+
+	if (!m_pParentWnd->GetDragMode()) return;
+
+	int			xPos = x;	// horizontal position of cursor
+	int			yPos = y;	// vertical position of cursor
 	RECT		rc;
 	GetClientRect( m_pParentWnd->GetHwnd(), &rc );
 	POINT		po;
 	po.x = xPos;
 	po.y = yPos;
 	if( !PtInRect( &rc, po ) ){	//	プレビュー内かチェック。
-		return 0;
+		return;
 	}
 
 	//	Y軸
@@ -627,36 +1087,9 @@ LRESULT CPrintPreview::OnMouseMove( [[maybe_unused]] WPARAM wParam, LPARAM lPara
 	}
 
 	m_pParentWnd->SetDragPosOrg(CMyPoint(xPos,yPos));
+
 	/* 描画 */
 	ScrollWindowEx( m_pParentWnd->GetHwnd(), nMoveX, nMoveY, nullptr, nullptr, nullptr , nullptr, SW_ERASE | SW_INVALIDATE );
-	return 0;
-}
-
-LRESULT CPrintPreview::OnMouseWheel( WPARAM wParam, [[maybe_unused]] LPARAM lParam )
-{
-//	WORD	fwKeys = LOWORD(wParam);			// key flags
-	short	zDelta = (short) HIWORD(wParam);	// wheel rotation
-//	short	xPos = (short) LOWORD(lParam);		// horizontal position of pointer
-//	short	yPos = (short) HIWORD(lParam);		// vertical position of pointer
-
-	int		nScrollCode;
-	if( 0 < zDelta ){
-		nScrollCode = SB_LINEUP;
-	}else{
-		nScrollCode = SB_LINEDOWN;
-	}
-
-	int		i;
-	for( i = 0; i < 3; ++i ){
-		/* 印刷プレビュー 垂直スクロールバーメッセージ処理 WM_VSCROLL */
-		::PostMessageAny( m_pParentWnd->GetHwnd(), WM_VSCROLL, MAKELONG( nScrollCode, 0 ), (LPARAM)m_hwndVScrollBar );
-
-		/* 処理中のユーザー操作を可能にする */
-		if( !::BlockingHook( nullptr ) ){
-			return -1;
-		}
-	}
-	return 0;
 }
 
 void CPrintPreview::OnChangeSetting()
@@ -672,7 +1105,11 @@ void CPrintPreview::OnChangeSetting()
 
 void CPrintPreview::OnChangePrintSetting( void )
 {
-	HDC		hdc = ::GetDC( m_pParentWnd->GetHwnd() );
+	const auto hWnd = GetEditWnd().GetHwnd();
+
+	WindowDcHolder hdc{ hWnd };
+	hdc = ::GetDC( m_pParentWnd->GetHwnd() );
+
 	::SetMapMode( hdc, MM_LOMETRIC ); //MM_HIMETRIC それぞれの論理単位は、0.01 mm にマップされます
 	::SetMapMode( hdc, MM_ANISOTROPIC );
 
@@ -701,7 +1138,7 @@ void CPrintPreview::OnChangePrintSetting( void )
 	/* 行番号を表示するか */
 	if( m_pPrintSetting->m_bPrintLineNumber ){
 		/* 行番号表示に必要な桁数を計算 */
-		m_nPreview_LineNumberColumns = m_pParentWnd->GetActiveView().GetTextArea().DetectWidthOfLineNumberArea_calculate(m_pLayoutMgr_Print);
+		m_nPreview_LineNumberColumns = m_pParentWnd->GetActiveView().GetTextArea().DetectWidthOfLineNumberArea_calculate(m_pLayoutMgr_Print.get());
 	}
 	/* 現在のページ設定の、用紙サイズと用紙方向を反映させる */
 	m_pPrintSetting->m_mdmDevMode.dmPaperSize = m_pPrintSetting->m_nPrintPaperSize;
@@ -772,7 +1209,8 @@ void CPrintPreview::OnChangePrintSetting( void )
 	// 印字可能領域がない場合は印刷プレビューを終了する 2013.5.10 aroka
 	if( m_bPreview_EnableColumns == 0 || m_bPreview_EnableLines == 0 ){
 		CEditWnd* pcEditWnd = m_pParentWnd;
-		pcEditWnd->PrintPreviewModeONOFF();
+		ExecEditorCommand(F_PRINT_PREVIEW);
+		// L"印刷ページ設定エラー:印字可能領域がありません"
 		pcEditWnd->SendStatusMessage( LS(STR_ERR_DLGPRNPRVW3_1) );
 		return;
 	}
@@ -818,10 +1256,11 @@ void CPrintPreview::OnChangePrintSetting( void )
 	}
 
 	/* WM_SIZE 処理 */
-	RECT	rc;
-	::GetClientRect( m_pParentWnd->GetHwnd(), &rc );
-	OnSize( SIZE_RESTORED, MAKELONG( rc.right - rc.left, rc.bottom - rc.top ) );
-	::ReleaseDC( m_pParentWnd->GetHwnd(), hdc );
+	CMyRect rc;
+	::GetClientRect(hWnd, &rc);
+	FORWARD_WM_SIZE(hWnd, SIZE_RESTORED, rc.Width(), rc.Height(), ::SendMessageW);
+	hdc = nullptr;
+
 	/* プレビュー ページ指定 */
 	OnPreviewGoPage( m_nCurPageNum );
 	m_bLockSetting = bLockOld;
@@ -829,7 +1268,7 @@ void CPrintPreview::OnChangePrintSetting( void )
 	// 2014.07.23 レイアウト行番号で行番号幅が合わない時は再計算
 	if( m_pPrintSetting->m_bPrintLineNumber ){
 		/* 行番号表示に必要な桁数を計算 */
-		int tempLineNum = m_pParentWnd->GetActiveView().GetTextArea().DetectWidthOfLineNumberArea_calculate(m_pLayoutMgr_Print);
+		int tempLineNum = m_pParentWnd->GetActiveView().GetTextArea().DetectWidthOfLineNumberArea_calculate(m_pLayoutMgr_Print.get());
 		if( m_nPreview_LineNumberColumns != tempLineNum ){
 			OnChangeSetting();
 		}
@@ -847,33 +1286,29 @@ void CPrintPreview::OnChangePrintSetting( void )
 **/
 void CPrintPreview::OnPreviewGoDirectPage( void )
 {
-	const int  INPUT_PAGE_NUM_LEN = 12;
+	constexpr auto INPUT_PAGE_NUM_LEN = 12;
 
-	auto& cDlgInputPage = *CDlgInput1::getInstance();
+	std::wstring pageNum;
+	pageNum = std::to_wstring(m_nCurPageNum + 1);
+	pageNum.resize(INPUT_PAGE_NUM_LEN, L'\0');
 
-	WCHAR      szMessage[512];
-	WCHAR      szPageNum[INPUT_PAGE_NUM_LEN];
-	
-	auto_sprintf( szMessage, LS(STR_ERR_DLGPRNPRVW4) , m_nAllPageNum );
-	auto_sprintf( szPageNum, L"%d", m_nCurPageNum + 1 );
-
-	BOOL bDlgInputPageResult=cDlgInputPage.DoModal(
-		CEditApp::getInstance()->GetAppInstance(),
-		m_hwndPrintPreviewBar, 
-		LS(STR_ERR_DLGPRNPRVW5),
-		szMessage,
-		int(std::size(szPageNum)) - 1,
-		szPageNum
-	);
-	if( FALSE != bDlgInputPageResult ){
-		int i;
-		auto nPageNumLen = int(wcslen(szPageNum));
-		for( i = 0; i < nPageNumLen;  i++ ){
-			if( !(L'0' <= szPageNum[i] &&  szPageNum[i] <= L'9') ){
-				return;
+	if (auto& cDlgInput1 = *CDlgInput1::getInstance();
+		cDlgInput1.DoModal(
+			m_hwndPrintPreviewBar,
+			// L"プレビューページ指定"
+			LS(STR_ERR_DLGPRNPRVW5),
+			// L"表示するページ番号を指定してください。(1 - %d)"
+			strprintf(LS(STR_ERR_DLGPRNPRVW4), m_nAllPageNum + 1),
+			pageNum,
+			[] (HWND, std::wstring_view text, size_t) {
+				if (text.empty()) return -1;
+				if (std::ranges::all_of(text, WCODE::Is09)) return -1;
+				return 1;
 			}
-		}
-		int nPage = _wtoi( szPageNum );
+		)
+	)
+	{
+		const auto nPage = std::stoi(pageNum);
 		OnPreviewGoPage( nPage - 1 );
 	}
 }
@@ -916,12 +1351,13 @@ void CPrintPreview::OnPreviewGoPage( int nPage )
 		::SetFocus( ::GetDlgItem( m_hwndPrintPreviewBar, IDC_BUTTON_NEXTPAGE ));
 		::EnableWindow( ::GetDlgItem( m_hwndPrintPreviewBar, IDC_BUTTON_PREVPAGE ), FALSE );
 	}
-	wchar_t	szEdit[1024];
-	auto_sprintf( szEdit, LS(STR_ERR_DLGPRNPRVW6), m_nCurPageNum + 1, m_nAllPageNum );
-	ApiWrap::DlgItem_SetText( m_hwndPrintPreviewBar, IDC_STATIC_PAGENUM, szEdit );
 
-	auto_sprintf( szEdit, L"%d %%", m_nPreview_Zoom );
-	ApiWrap::DlgItem_SetText( m_hwndPrintPreviewBar, IDC_STATIC_ZOOM, szEdit );
+	std::wstring szEdit{};
+	szEdit = strprintf(LS(STR_ERR_DLGPRNPRVW6), m_nCurPageNum + 1, m_nAllPageNum);
+	apiwrap::SetDlgItemTextW(m_hwndPrintPreviewBar, IDC_STATIC_PAGENUM, szEdit);
+
+	szEdit = strprintf(L"%d %%", m_nPreview_Zoom);
+	apiwrap::SetDlgItemTextW(m_hwndPrintPreviewBar, IDC_STATIC_ZOOM, szEdit);
 
 	::InvalidateRect( m_pParentWnd->GetHwnd(), nullptr, TRUE );
 	return;
@@ -946,55 +1382,34 @@ void CPrintPreview::OnPreviewZoom( BOOL bZoomUp )
 	}
 	
 	//	縮小ボタンのON/OFF
-	if( MIN_PREVIEW_ZOOM == m_nPreview_Zoom ){
+	auto bEnableZoomDown = MIN_PREVIEW_ZOOM < m_nPreview_Zoom;
+	if (MIN_PREVIEW_ZOOM == m_nPreview_Zoom) {
 		// 2013.05.30 FocusがDisableなウィンドウだとマウススクロールできない対策
 		HWND focus = ::GetFocus();
 		if( focus == GetDlgItem( m_hwndPrintPreviewBar, IDC_BUTTON_ZOOMDOWN ) ){
 			::SetFocus( m_pParentWnd->GetHwnd() );
 		}
-		::EnableWindow( ::GetDlgItem( m_hwndPrintPreviewBar, IDC_BUTTON_ZOOMDOWN ), FALSE );
-	}else{
-		::EnableWindow( ::GetDlgItem( m_hwndPrintPreviewBar, IDC_BUTTON_ZOOMDOWN ), TRUE );
 	}
+	apiwrap::EnableDlgItem(m_hwndPrintPreviewBar, IDC_BUTTON_ZOOMDOWN, bEnableZoomDown);
+
 	//	拡大ボタンのON/OFF
-	if( MAX_PREVIEW_ZOOM == m_nPreview_Zoom ){
+	auto bEnableZoomUp = m_nPreview_Zoom < MAX_PREVIEW_ZOOM;
+	if (MAX_PREVIEW_ZOOM == m_nPreview_Zoom) {
 		// 2013.05.30 FocusがDisableなウィンドウだとマウススクロールできない対策
 		HWND focus = ::GetFocus();
 		if( focus == GetDlgItem( m_hwndPrintPreviewBar, IDC_BUTTON_ZOOMUP ) ){
 			::SetFocus( m_pParentWnd->GetHwnd() );
 		}
-		::EnableWindow( ::GetDlgItem( m_hwndPrintPreviewBar, IDC_BUTTON_ZOOMUP ), FALSE );
-	}else{
-		::EnableWindow( ::GetDlgItem( m_hwndPrintPreviewBar, IDC_BUTTON_ZOOMUP ), TRUE );
 	}
+	apiwrap::EnableDlgItem(m_hwndPrintPreviewBar, IDC_BUTTON_ZOOMUP, bEnableZoomUp);
 
-	wchar_t	szEdit[1024];
-	auto_sprintf( szEdit, L"%d %%", m_nPreview_Zoom );
-	ApiWrap::DlgItem_SetText( m_hwndPrintPreviewBar, IDC_STATIC_ZOOM, szEdit );
+	std::wstring szEdit{};
+	szEdit = strprintf(L"%d %%", m_nPreview_Zoom);
+	apiwrap::SetDlgItemTextW(m_hwndPrintPreviewBar, IDC_STATIC_ZOOM, szEdit);
 
-	/* WM_SIZE 処理 */
-	RECT		rc1;
-	::GetClientRect( m_pParentWnd->GetHwnd(), &rc1 );
-	OnSize( SIZE_RESTORED, MAKELONG( rc1.right - rc1.left, rc1.bottom - rc1.top ) );
-
-	/* 印刷プレビュー スクロールバー初期化 */
-	InitPreviewScrollBar();
-
-	/* 再描画 */
 	::InvalidateRect( m_pParentWnd->GetHwnd(), nullptr, TRUE );
-	return;
-}
 
-/*!
-	滑らか
-	チェック時、2倍(COMPAT_BMP_SCALE/COMPAT_BMP_BASE)サイズでレンダリングする
-*/
-void CPrintPreview::OnCheckAntialias( void )
-{
-	/* WM_SIZE 処理 */
-	RECT	rc;
-	::GetClientRect( m_pParentWnd->GetHwnd(), &rc );
-	OnSize( SIZE_RESTORED, MAKELONG( rc.right - rc.left, rc.bottom - rc.top ) );
+	return;
 }
 
 /*!
@@ -1072,7 +1487,7 @@ void CPrintPreview::OnPrint( void )
 
 	/* 印刷過程を表示して、キャンセルするためのダイアログを作成 */
 	CDlgCancel	cDlgPrinting;
-	cDlgPrinting.DoModeless( CEditApp::getInstance()->GetAppInstance(), m_pParentWnd->GetHwnd(), IDD_PRINTING );
+	cDlgPrinting.DoModeless( m_pParentWnd->GetAppInstance(), m_pParentWnd->GetHwnd(), IDD_PRINTING );
 	ApiWrap::DlgItem_SetText( cDlgPrinting.GetHwnd(), IDC_STATIC_JOBNAME, szJobName );
 	ApiWrap::DlgItem_SetText( cDlgPrinting.GetHwnd(), IDC_STATIC_PROGRESS, L"" );	// XPS対応 2013/5/8 Uchi
 
@@ -1112,7 +1527,7 @@ void CPrintPreview::OnPrint( void )
 
 		/* 印刷過程を表示 */
 		//	Jun. 18, 2001 genta ページ番号表示の計算ミス修正
-		auto_sprintf( szProgress, L"%d/%d", i + 1, nNum );
+		auto_sprintf_s( szProgress, L"%d/%d", i + 1, nNum );
 		ApiWrap::DlgItem_SetText( cDlgPrinting.GetHwnd(), IDC_STATIC_PROGRESS, szProgress );
 
 		/* 印刷 ページ開始 */
@@ -1191,7 +1606,8 @@ void CPrintPreview::OnPrint( void )
 	m_bLockSetting = false;
 
 	// 印刷が終わったら、Previewから抜ける 2003.05.02 かろと
-	m_pParentWnd->PrintPreviewModeONOFF();
+	ExecEditorCommand(F_PRINT_PREVIEW);
+
 	return;
 }
 
@@ -1455,19 +1871,19 @@ CColorStrategy* CPrintPreview::DrawPageText(
 			}
 			/* 行番号を表示するか */
 			if( m_pPrintSetting->m_bPrintLineNumber ){
-				wchar_t		szLineNum[64];	//	行番号を入れる。
+				StaticString<64> szLineNum{};	//	行番号を入れる。
 				/* 行番号の表示 false=折り返し単位／true=改行単位 */
 				if( m_pParentWnd->GetDocument()->m_cDocType.GetDocumentAttribute().m_bLineNumIsCRLF ){
 					/* 論理行番号表示モード */
 					if( 0 != pcLayout->GetLogicOffset() ){ //折り返しレイアウト行
-						wcscpy( szLineNum, L" " );
+						wcscpy_s( szLineNum, L" " );
 					}else{
-						_itow( pcLayout->GetLogicLineNo() + 1, szLineNum, 10 );	/* 対応する論理行番号 */
+						szLineNum = std::to_wstring(pcLayout->GetLogicLineNo() + 1);	/* 対応する論理行番号 */
 					}
 				}
 				else{
 					/* 物理行(レイアウト行)番号表示モード */
-					_itow( (Int)nLineNum + 1, szLineNum, 10 );
+					szLineNum = std::to_wstring( size_t(nLineNum) + 1);
 				}
 
 				/* 行番号区切り  0=なし 1=縦線 2=任意 */
@@ -1475,14 +1891,14 @@ CColorStrategy* CPrintPreview::DrawPageText(
 					wchar_t szLineTerm[2];
 					szLineTerm[0] = m_pParentWnd->GetDocument()->m_cDocType.GetDocumentAttribute().m_cLineTermChar;	/* 行番号区切り文字 */
 					szLineTerm[1] = L'\0';
-					wcscat( szLineNum, szLineTerm );
+					wcscat_s( szLineNum, szLineTerm );
 				}
 				else{
-					wcscat( szLineNum, L" " );
+					wcscat_s( szLineNum, L" " );
 				}
 
 				//文字列長
-				const auto nLineCols = int(wcslen(szLineNum));
+				const auto nLineCols = szLineNum.Length();
 
 				//文字間隔配列を生成
 				std::vector<int> vDxArray;
@@ -1552,48 +1968,39 @@ CColorStrategy* CPrintPreview::DrawPageText(
 }
 
 /* 印刷プレビュー スクロールバー初期化 */
-void CPrintPreview::InitPreviewScrollBar( void )
+void CPrintPreview::InitPreviewScrollBar(int cx, int cy)
 {
-	SCROLLINFO	si;
-	RECT		rc;
-	int			cx, cy;
-	int			nToolBarHeight = 0;
-	if( nullptr != m_hwndPrintPreviewBar ){
-		::GetWindowRect( m_hwndPrintPreviewBar, &rc );
-		nToolBarHeight = rc.bottom - rc.top;
-	}
-	::GetClientRect( m_pParentWnd->GetHwnd(), &rc );
-	cx = rc.right - rc.left;
-	cy = rc.bottom - rc.top - nToolBarHeight;
-
 	if( nullptr != m_hwndVScrollBar ){
 		/* 垂直スクロールバー */
+		SCROLLINFO	si{};
 		si.cbSize = sizeof( si );
 		si.fMask = SIF_ALL | SIF_DISABLENOSCROLL;
 		si.nMin  = 0;
-		if( m_nPreview_ViewHeight <= cy - nToolBarHeight ){
-			si.nMax  = cy - nToolBarHeight;			/* 全幅 */
-			si.nPage = cy - nToolBarHeight;			/* 表示域の桁数 */
+
+		if( m_nPreview_ViewHeight <= cy - m_nPreviewBarHeight ){
+			si.nMax  = cy - m_nPreviewBarHeight;			/* 全幅 */
+			si.nPage = cy - m_nPreviewBarHeight;			/* 表示域の桁数 */
 			si.nPos  = -1 * m_nPreviewVScrollPos;	/* 表示域の一番左の位置 */
 			si.nTrackPos = 0;
 			m_SCROLLBAR_VERT = FALSE;
 		}else{
 			si.nMax  = m_nPreview_ViewHeight;		/* 全幅 */
-			si.nPage = cy - nToolBarHeight;			/* 表示域の桁数 */
+			si.nPage = cy - m_nPreviewBarHeight;			/* 表示域の桁数 */
 			si.nPos  = -1 * m_nPreviewVScrollPos;	/* 表示域の一番左の位置 */
 			si.nTrackPos = 100;
 			m_SCROLLBAR_VERT = TRUE;
 		}
 		::SetScrollInfo( m_hwndVScrollBar, SB_CTL, &si, TRUE );
 	}
+
 	/* 印刷プレビュー 水平スクロールバーウィンドウハンドル */
 	if( nullptr != m_hwndHScrollBar ){
+		/* 水平スクロールバー */
+		SCROLLINFO	si{};
 		si.cbSize = sizeof( si );
 		si.fMask = SIF_ALL | SIF_DISABLENOSCROLL;
-		/* 水平スクロールバー */
-//		si.cbSize = sizeof( si );
-//		si.fMask = SIF_ALL;
 		si.nMin  = 0;
+
 		if( m_nPreview_ViewWidth <= cx ){
 			si.nMax  = cx;							/* 全幅 */
 			si.nPage = cx;							/* 表示域の桁数 */
@@ -1904,267 +2311,6 @@ int CALLBACK CPrintPreview::MyEnumFontFamProc(
 	}
 
 	return 1;
-}
-
-/*!
-	印刷プレビューに必要なコントロールを作成する
-*/
-void CPrintPreview::CreatePrintPreviewControls( void )
-{
-	/* 印刷プレビュー 操作バー */
-	m_hwndPrintPreviewBar = ::CreateDialogParam(
-		CSelectLang::getLangRsrcInstance(),					// handle to application instance
-		MAKEINTRESOURCE( IDD_PRINTPREVIEWBAR ),				// identifies dialog box template name
-		m_pParentWnd->GetHwnd(),							// handle to owner window
-		CPrintPreview::PrintPreviewBar_DlgProc,	// pointer to dialog box procedure
-		(LPARAM)this
-	);
-
-	/* 縦スクロールバーの作成 */
-	m_hwndVScrollBar = ::CreateWindowEx(
-		0L,									/* no extended styles			*/
-		WC_SCROLLBAR,						/* scroll bar control class		*/
-		nullptr,								/* text for window title bar	*/
-		WS_VISIBLE | WS_CHILD | SBS_VERT,	/* scroll bar styles			*/
-		0,									/* horizontal position			*/
-		0,									/* vertical position			*/
-		200,								/* width of the scroll bar		*/
-		CW_USEDEFAULT,						/* default height				*/
-		m_pParentWnd->GetHwnd(),								/* handle of main window		*/
-		(HMENU) nullptr,						/* no menu for a scroll bar		*/
-		CEditApp::getInstance()->GetAppInstance(),						/* instance owning this window	*/
-		(LPVOID) nullptr						/* pointer not needed			*/
-	);
-	SCROLLINFO	si;
-	si.cbSize = sizeof( si );
-	si.fMask = SIF_ALL | SIF_DISABLENOSCROLL;
-	si.nMin	 = 0;
-	si.nMax	 = 29;
-	si.nPage = 10;
-	si.nPos	 = 0;
-	si.nTrackPos = 1;
-	::SetScrollInfo( m_hwndVScrollBar, SB_CTL, &si, TRUE );
-
-	/* 横スクロールバーの作成 */
-	m_hwndHScrollBar = ::CreateWindowEx(
-		0L,									/* no extended styles			*/
-		WC_SCROLLBAR,						/* scroll bar control class		*/
-		nullptr,								/* text for window title bar	*/
-		WS_VISIBLE | WS_CHILD | SBS_HORZ,	/* scroll bar styles			*/
-		0,									/* horizontal position			*/
-		0,									/* vertical position			*/
-		200,								/* width of the scroll bar		*/
-		CW_USEDEFAULT,						/* default height				*/
-		m_pParentWnd->GetHwnd(),								/* handle of main window		*/
-		(HMENU) nullptr,						/* no menu for a scroll bar		*/
-		CEditApp::getInstance()->GetAppInstance(),						/* instance owning this window	*/
-		(LPVOID) nullptr						/* pointer not needed			*/
-	);
-	si.cbSize = sizeof( si );
-	si.fMask = SIF_ALL | SIF_DISABLENOSCROLL;
-	si.nMin	 = 0;
-	si.nMax	 = 29;
-	si.nPage = 10;
-	si.nPos	 = 0;
-	si.nTrackPos = 1;
-	::SetScrollInfo( m_hwndHScrollBar, SB_CTL, &si, TRUE );
-
-	/* サイズボックスの作成 */
-	m_hwndSizeBox = ::CreateWindowEx(
-		WS_EX_CONTROLPARENT/*0L*/, 							/* no extended styles			*/
-		WC_SCROLLBAR,										/* scroll bar control class		*/
-		nullptr,												/* text for window title bar	*/
-		WS_VISIBLE | WS_CHILD | SBS_SIZEBOX | SBS_SIZEGRIP, /* scroll bar styles			*/
-		0,													/* horizontal position			*/
-		0,													/* vertical position			*/
-		200,												/* width of the scroll bar		*/
-		CW_USEDEFAULT,										/* default height				*/
-		m_pParentWnd->GetHwnd(), 											/* handle of main window		*/
-		(HMENU) nullptr,										/* no menu for a scroll bar 	*/
-		CEditApp::getInstance()->GetAppInstance(),										/* instance owning this window	*/
-		(LPVOID) nullptr										/* pointer not needed			*/
-	);
-
-	DarkMode::setDarkWndSafe(m_hwndPrintPreviewBar);
-	DarkMode::setChildCtrlsTheme(m_pParentWnd->GetHwnd());
-	::ShowScrollBar(m_hwndVScrollBar, SB_CTL, TRUE);
-	::ShowScrollBar(m_hwndHScrollBar, SB_CTL, TRUE);
-	::ShowWindow(m_hwndPrintPreviewBar, SW_SHOW);
-
-	/* WM_SIZE 処理 */
-	RECT		rc1;
-	::GetClientRect( m_pParentWnd->GetHwnd(), &rc1 );
-	OnSize( SIZE_RESTORED, MAKELONG( rc1.right - rc1.left, rc1.bottom - rc1.top ) );
-	return;
-}
-
-/*!
-	印刷プレビューに必要だったコントロールを破棄する
-*/
-void CPrintPreview::DestroyPrintPreviewControls( void )
-{
-	/* 印刷プレビュー 操作バー 削除 */
-	if ( m_hwndPrintPreviewBar ){
-		::DestroyWindow( m_hwndPrintPreviewBar );
-		m_hwndPrintPreviewBar = nullptr;
-	}
-
-	/* 印刷プレビュー 垂直スクロールバーウィンドウ 削除 */
-	if( m_hwndVScrollBar ){
-		::DestroyWindow( m_hwndVScrollBar );
-		m_hwndVScrollBar = nullptr;
-	}
-	/* 印刷プレビュー 水平スクロールバーウィンドウ 削除 */
-	if( m_hwndHScrollBar ){
-		::DestroyWindow( m_hwndHScrollBar );
-		m_hwndHScrollBar = nullptr;
-	}
-	/* 印刷プレビュー サイズボックスウィンドウ 削除 */
-	if ( m_hwndSizeBox ){
-		::DestroyWindow( m_hwndSizeBox );
-		m_hwndSizeBox = nullptr;
-	}
-}
-
-/* ダイアログプロシージャ */
-INT_PTR CALLBACK CPrintPreview::PrintPreviewBar_DlgProc(
-	HWND hwndDlg,	// handle to dialog box
-	UINT uMsg,		// message
-	WPARAM wParam,	// first message parameter
-	LPARAM lParam 	// second message parameter
-)
-{
-	CPrintPreview* pCPrintPreview;
-	switch( uMsg ){
-	case WM_INITDIALOG:
-		UpdateDialogFont( hwndDlg );
-
-		// Modified by KEITA for WIN64 2003.9.6
-		::SetWindowLongPtr( hwndDlg, DWLP_USER, lParam );
-		// 2007.02.11 Moca WM_INITもDispatchEvent_PPBを呼ぶように
-		pCPrintPreview = reinterpret_cast<CPrintPreview*>(lParam);
-		if( nullptr != pCPrintPreview ){
-			return pCPrintPreview->DispatchEvent_PPB( hwndDlg, uMsg, wParam, lParam );
-		}
-		return TRUE;
-	default:
-		// Modified by KEITA for WIN64 2003.9.6
-		pCPrintPreview = ( CPrintPreview* )::GetWindowLongPtr( hwndDlg, DWLP_USER );
-		if( nullptr != pCPrintPreview ){
-			return pCPrintPreview->DispatchEvent_PPB( hwndDlg, uMsg, wParam, lParam );
-		}else{
-			return FALSE;
-		}
-	}
-}
-
-/* 印刷プレビュー 操作バーにフォーカスを当てる */
-void CPrintPreview::SetFocusToPrintPreviewBar( void )
-{
-	if( nullptr != m_hwndPrintPreviewBar ){
-		::SetFocus( m_hwndPrintPreviewBar );
-	}
-}
-
-/* 印刷プレビュー 操作バー ダイアログのメッセージ処理 */
-// IDD_PRINTPREVIEWBAR
-INT_PTR CPrintPreview::DispatchEvent_PPB(
-	HWND				hwndDlg,	// handle to dialog box
-	UINT				uMsg,		// message
-	WPARAM				wParam,		// first message parameter
-	[[maybe_unused]] LPARAM				lParam 		// second message parameter
-)
-{
-	WORD				wNotifyCode;
-	WORD				wID;
-
-	switch( uMsg ){
-
-	case WM_INITDIALOG:
-		::EnableWindow( ::GetDlgItem(hwndDlg, IDC_CHECK_ANTIALIAS), TRUE );
-		return TRUE;
-	case WM_COMMAND:
-		wNotifyCode = HIWORD(wParam);	/* 通知コード */
-		wID			= LOWORD(wParam);	/* 項目ID、コントロールID またはアクセラレータID */
-		switch( wNotifyCode ){
-		/* ボタン／チェックボックスがクリックされた */
-		case BN_CLICKED:
-			switch( wID ){
-			case IDC_BUTTON_PRINTERSELECT:
-				// From Here 2003.05.03 かろと
-				// PRINTDLGを初期化
-				PRINTDLG	pd;
-				memset_raw( &pd, 0, sizeof(pd) );
-				pd.Flags = PD_PRINTSETUP | PD_NONETWORKBUTTON;
-				pd.hwndOwner = m_pParentWnd->GetHwnd();
-				if (m_cPrint.PrintDlg( &pd, &m_pPrintSettingOrg->m_mdmDevMode )) {
-					// 用紙サイズと用紙方向を反映させる 2003.05.03 かろと
-					m_pPrintSettingOrg->m_nPrintPaperSize = m_pPrintSettingOrg->m_mdmDevMode.dmPaperSize;
-					m_pPrintSettingOrg->m_nPrintPaperOrientation = m_pPrintSettingOrg->m_mdmDevMode.dmOrientation;
-					/* 印刷プレビュー スクロールバー初期化 */
-					CAppNodeGroupHandle(0).SendMessageToAllEditors(
-						MYWM_CHANGESETTING,
-						(WPARAM)0,
-						(LPARAM)PM_PRINTSETTING,
-						CEditWnd::getInstance()->GetHwnd()
-					);
-					// OnChangePrintSetting();
-					// ::InvalidateRect( m_pParentWnd->GetHwnd(), NULL, TRUE );
-				}
-				// To Here 2003.05.03 かろと
-				break;
-			case IDC_BUTTON_PRINTSETTING:
-				m_pParentWnd->OnPrintPageSetting();
-				break;
-			case IDC_BUTTON_ZOOMUP:
-				/* プレビュー拡大縮小 */
-				OnPreviewZoom( TRUE );
-				break;
-			case IDC_BUTTON_ZOOMDOWN:
-				/* プレビュー拡大縮小 */
-				OnPreviewZoom( FALSE );
-				break;
-			case IDC_BUTTON_PREVPAGE:
-				/* 前ページ */
-				OnPreviewGoPreviousPage( );
-				break;
-			case IDC_BUTTON_NEXTPAGE:
-				/* 次ページ */
-				OnPreviewGoNextPage( );
-				break;
-			//From Here 2007.02.11 Moca ダイレクトジャンプおよびアンチエイリアス
-			case IDC_BUTTON_DIRECTPAGE:
-				OnPreviewGoDirectPage( );
-				break;
-			case IDC_CHECK_ANTIALIAS:
-				OnCheckAntialias();
-				break;
-			//To Here 2007.02.11 Moca
-			case IDC_BUTTON_HELP:
-				/* 印刷プレビューのヘルプ */
-				//Stonee, 2001/03/12 第四引数を、機能番号からヘルプトピック番号を調べるようにした
-				MyWinHelp( hwndDlg, HELP_CONTEXT, ::FuncID_To_HelpContextID(F_PRINT_PREVIEW) );	// 2006.10.10 ryoji MyWinHelpに変更に変更
-				break;
-			case IDOK:
-				/* 印刷実行 */
-				OnPrint();
-				return TRUE;
-			case IDCANCEL:
-				/* 印刷プレビューモードのオン/オフ */
-				m_pParentWnd->PrintPreviewModeONOFF();
-				return TRUE;
-			default:
-				break;
-			}
-			break;	/* BN_CLICKED */
-		default:
-			break;
-		}
-		break;	/* WM_COMMAND */
-	default:
-		break;
-	}
-	return FALSE;
 }
 
 // 印刷用フォントを作成する

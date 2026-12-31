@@ -58,6 +58,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 static const int MENUBAR_MESSAGE_MAX_LEN = 30;
 
@@ -144,16 +145,13 @@ public:
 	LRESULT	DispatchEvent(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) override;
 
 	//各種イベント
-	LRESULT OnPaint(HWND hWnd, UINT Msg, WPARAM wParam, LPARAM lParam);	/* 描画処理 */
 	LRESULT OnSize(WPARAM wParam, LPARAM lParam);	/* WM_SIZE 処理 */
 	LRESULT OnSize2(WPARAM wParam, LPARAM lParam, bool bUpdateStatus);
 	LRESULT OnLButtonUp(WPARAM wParam, LPARAM lParam);
 	LRESULT OnLButtonDown(WPARAM wParam, LPARAM lParam);
 	LRESULT OnMouseMove(WPARAM wParam, LPARAM lParam);
-	LRESULT OnMouseWheel(WPARAM wParam, LPARAM lParam);
 	BOOL DoMouseWheel( WPARAM wParam, LPARAM lParam );	// マウスホイール処理	// 2007.10.16 ryoji
-	LRESULT OnHScroll(WPARAM wParam, LPARAM lParam);
-	LRESULT OnVScroll(WPARAM wParam, LPARAM lParam);
+
 	int	OnClose(HWND hWndActive, bool bGrepNoConfirm);	/* 終了時の処理 */
 	void	OnDropFiles(HWND hWnd, HDROP hDrop);
 	BOOL OnPrintPageSetting( void );/* 印刷ページ設定 */
@@ -202,7 +200,7 @@ public:
 	// -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- //
 	//                           設定                              //
 	// -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- //
-	void PrintPreviewModeONOFF( void );	/* 印刷プレビューモードのオン/オフ */
+	void PrintPreviewModeONOFF();
 	
 	//アイコン
 	void	SetWindowIcon(HICON hIcon, int flag) const;
@@ -220,7 +218,7 @@ public:
 	bool IsActiveApp() const { return m_bIsActiveApp; }
 
 	//!印刷プレビュー中かどうか
-	bool IsInPreviewMode()
+	bool IsInPreviewMode() const noexcept
 	{
 		return m_pPrintPreview!=nullptr;
 	}
@@ -286,6 +284,8 @@ public:
 			? m_pcViewFontMiniMap.get()
 			: m_pcViewFont.get();
 	}
+
+	std::vector<HWND> GetChildWndHANDLES();
 
 	// -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- //
 	//                         実装補助                            //
