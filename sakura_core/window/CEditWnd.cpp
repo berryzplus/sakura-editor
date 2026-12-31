@@ -3973,33 +3973,6 @@ LRESULT CEditWnd::WinListMenu( HMENU hMenu, EditNode* pEditNodeArr, int nRowNum,
 	return 0L;
 }
 
-//2007.09.08 kobake 追加
-//!ツールチップのテキストを取得
-void CEditWnd::GetTooltipText(WCHAR* pszBuf, size_t nBufCount, UINT_PTR idFrom) const
-{
-	const auto nID = int(idFrom);
-
-	// 機能文字列の取得 -> pszBuf
-	GetDocument()->m_cFuncLookup.Funccode2Name( nID, pszBuf, nBufCount );
-	size_t nLen = wcsnlen( pszBuf, nBufCount );
-
-	// 機能に対応するキー名の取得(複数)
-	const auto assignedKeys = CKeyBind::GetKeyStrList(
-		nID
-	);
-
-	// pszBufへ結合
-	for (const auto& key : assignedKeys) {
-		const auto pszKey = key.c_str();
-		const auto nKeyLen = int(key.length());
-		if ( nLen + 9 + nKeyLen < nBufCount ){
-			wcscat_s( pszBuf, nBufCount, L"\n        " );
-			wcscat_s( pszBuf, nBufCount, pszKey );
-			nLen += 9 + nKeyLen;
-		}
-	}
-}
-
 /*! タイマーの処理
 	@date 2002.01.03 YAZAKI m_tbMyButtonなどをCShareDataからCMenuDrawerへ移動したことによる修正。
 	@date 2003.08.29 wmlhq, ryoji nTimerCountの導入

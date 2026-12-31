@@ -223,13 +223,13 @@ void CMainToolBar::CreateToolBar()
 				HBITMAP hBMP;
 				{
 					hBMP = ::CreateDIBSection(hdc, &bminfo, DIB_RGB_COLORS, (void**)&pBits, nullptr, 0);
-					GetEditWnd().GetIcons().DrawToolIcon(pBits, tbbItem.iBitmap, true, cxSmIcon, cySmIcon);
+					m_pOwner->GetIcons().DrawToolIcon(pBits, tbbItem.iBitmap, true, cxSmIcon, cySmIcon);
 					ImageList_Add(m_hImageList, hBMP, nullptr);
 					::DeleteObject(hBMP);
 				}
 				{
 					hBMP = ::CreateDIBSection(hdc, &bminfo, DIB_RGB_COLORS, (void**)&pBits, nullptr, 0);
-					GetEditWnd().GetIcons().DrawToolIcon(pBits, tbbItem.iBitmap, false, cxSmIcon, cySmIcon);
+					m_pOwner->GetIcons().DrawToolIcon(pBits, tbbItem.iBitmap, false, cxSmIcon, cySmIcon);
 					auto ret = ImageList_Add(m_hDisabledImageList, hBMP, nullptr);
 					tbbItem.iBitmap = ret;
 					::DeleteObject(hBMP);
@@ -386,6 +386,41 @@ void CMainToolBar::DestroyToolBar()
 	return;
 }
 
+/*!
+ * @brief ツールチップのテキストを取得する
+ *
+ * @date 2007/09/08 kobake 追加
+ */
+void CMainToolBar::GetTooltipText(
+	UINT_PTR idFrom,
+	std::span<WCHAR> buffer
+) const
+{
+	const auto nID = int(idFrom);
+	auto pszBuf = std::data(buffer);
+	const auto nBufCount = int(buffer.size());
+
+	// 機能文字列の取得 -> pszBuf
+	GetDocument()->m_cFuncLookup.Funccode2Name( nID, pszBuf, nBufCount );
+	size_t nLen = wcsnlen( pszBuf, nBufCount );
+
+	// 機能に対応するキー名の取得(複数)
+	const auto assignedKeys = CKeyBind::GetKeyStrList(
+		nID
+	);
+
+	// pszBufへ結合
+	for (const auto& key : assignedKeys) {
+		const auto pszKey = key.c_str();
+		const auto nKeyLen = int(key.length());
+		if ( nLen + 9 + nKeyLen < nBufCount ){
+			wcscat_s( buffer, L"\n        " );
+			wcscat_s( buffer, pszKey );
+			nLen += 9 + nKeyLen;
+		}
+	}
+}
+
 /*! ツールバー更新用タイマーの処理
 	@date 2002.01.03 YAZAKI m_tbMyButtonなどをCShareDataからCMenuDrawerへ移動したことによる修正。
 	@date 2003.08.29 wmlhq, ryoji nTimerCountの導入
@@ -523,8 +558,7 @@ int	CMainToolBar::TrackFileDropDownMenu(
 	LONG y
 ) const
 {
-	auto& cEditWnd = GetEditWnd();
-	auto& m_cMenuDrawer = cEditWnd.GetMenuDrawer();
+	auto& m_cMenuDrawer = m_pOwner->GetMenuDrawer();
 
 	m_cMenuDrawer.ResetContents();
 
@@ -566,7 +600,7 @@ int	CMainToolBar::TrackFileDropDownMenu(
 	// メニューハンドルをスマートポインターに入れる
 	MenuHolder menuHolder{ hMenuTop };
 
-	const auto nId = cEditWnd.TrackPopupMenu(
+	const auto nId = m_pOwner->TrackPopupMenu(
 		hMenu,
 		uFlags
 		| TPM_RETURNCMD
@@ -574,7 +608,7 @@ int	CMainToolBar::TrackFileDropDownMenu(
 		,
 		x,
 		y,
-		cEditWnd.GetHwnd()
+		m_pOwner->GetHwnd()
 	);
 
 	return nId;
@@ -624,13 +658,13 @@ LRESULT CMainToolBar::DispatchEvent(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM 
 		if (const auto notifyCode = UINT(HIWORD(wParam));
 			CBN_SETFOCUS == notifyCode)
 		{
-			GetEditWnd().SetCurrentFocus(F_SEARCH_BOX);
+			m_pOwner->SetCurrentFocus(F_SEARCH_BOX);
 
 			return 0L;
 		}
 		else if (CBN_KILLFOCUS == notifyCode)
 		{
-			GetEditWnd().SetCurrentFocus(0);
+			m_pOwner->SetCurrentFocus(0);
 
 			//フォーカスがはずれたときに検索キーにしてしまう。
 			UpdateSearchKey();
@@ -654,7 +688,7 @@ LRESULT CMainToolBar::DispatchEvent(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM 
 			m_ToolTipText.resize(256);
 
 			const auto lptip = LPTOOLTIPTEXT(pNMHDR);
-			GetEditWnd().GetTooltipText(m_ToolTipText.data(), int(m_ToolTipText.length()), lptip->hdr.idFrom);
+			GetTooltipText(lptip->hdr.idFrom, std::span{ m_ToolTipText.data(), m_ToolTipText.length() + 1 });
 			lptip->lpszText = std::data(m_ToolTipText);
 		}
 		else if (const auto pNmToolBar = LPNMTOOLBARW(pNMHDR);
@@ -701,7 +735,7 @@ void CMainToolBar::OnDestroy(HWND hWnd)
 {
 	if (const auto hWndSearchBox = m_SearchBox.GetHwnd())
 	{
-		GetEditWnd().SetCurrentFocus(0);
+		m_pOwner->SetCurrentFocus(0);
 
 		::DestroyWindow(hWndSearchBox);
 	}
@@ -744,7 +778,7 @@ bool CMainToolBar::SearchBox::AttachWnd(
 
 	if (!m_hHook) return false;
 
-	LOGFONT lf{ GetEditWnd().GetLogfont() };
+	LOGFONT lf{ m_This.m_pOwner->GetLogfont() };
 
 	lf.lfHeight			= DpiPointsToPixels(-9); // Jan. 14, 2003 genta ダイアログにあわせてちょっと小さく	// 2009.10.01 ryoji 高DPI対応（ポイント数から算出）
 	lf.lfWidth			= 0;
@@ -781,9 +815,10 @@ void CMainToolBar::SearchBox::ProcSearchBox(UINT vk, int cRepeat, UINT flags) co
 	UNREFERENCED_PARAMETER(cRepeat);
 	UNREFERENCED_PARAMETER(flags);
 
-	const auto hEditWnd = GetEditWnd().GetHwnd();
-
+	auto& cEditWnd = GetEditWnd();
 	auto& view = GetActiveView();
+
+	const auto hEditWnd = cEditWnd.GetHwnd();
 
 	if (VK_RETURN == vk)  //リターンキー
 	{
@@ -801,8 +836,7 @@ void CMainToolBar::SearchBox::ProcSearchBox(UINT vk, int cRepeat, UINT flags) co
 		// 02/07/28 ai end
 
 		//次を検索
-		auto& editWnd = GetEditWnd();
-		FORWARD_WM_COMMAND(hEditWnd, F_SEARCH_NEXT, nullptr, 0, editWnd.DispatchEvent);
+		FORWARD_WM_COMMAND(hEditWnd, F_SEARCH_NEXT, nullptr, 0, cEditWnd.DispatchEvent);
 	}
 	else if (VK_TAB == vk)	//タブキー
 	{

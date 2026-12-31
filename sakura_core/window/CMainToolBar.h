@@ -90,6 +90,11 @@ public:
 
 	SGetTextResult	GetSearchKey() const;
 
+	void GetTooltipText(
+		UINT_PTR idFrom,
+		std::span<WCHAR> buffer
+	) const;
+
 	//操作
 	void	SetFocusSearchBox() const;
 
