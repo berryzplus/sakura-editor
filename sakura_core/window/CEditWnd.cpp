@@ -102,70 +102,6 @@ static const SFuncMenuName	sFuncMenuName[] = {
 	{F_TOGGLE_KEY_SEARCH,	{F_TOGGLE_KEY_SEARCH_ON,		F_TOGGLE_KEY_SEARCH_OFF}},
 };
 
-static void ShowCodeBox( HWND hWnd, CEditDoc* pcEditDoc )
-{
-	// カーソル位置の文字列を取得
-	const CLayout*	pcLayout;
-	CLogicInt		nLineLen;
-	const CEditView* pcView = &GetEditWnd().GetActiveView();
-	const CCaret* pcCaret = &pcView->GetCaret();
-	const CLayoutMgr* pLayoutMgr = &pcEditDoc->m_cLayoutMgr;
-	const wchar_t*	pLine = pLayoutMgr->GetLineStr( pcCaret->GetCaretLayoutPos().GetY2(), &nLineLen, &pcLayout );
-
-	// -- -- -- -- キャレット位置の文字情報 -> szCaretChar -- -- -- -- //
-	//
-	if( pLine ){
-		// 指定された桁に対応する行のデータ内の位置を調べる
-		CLogicInt nIdx = pcView->LineColumnToIndex( pcLayout, pcCaret->GetCaretLayoutPos().GetX2() );
-		if( nIdx < nLineLen ){
-			if( nIdx < nLineLen - (pcLayout->GetLayoutEol().GetLen()?1:0) ){
-				// 一時的に表示方法の設定を変更する
-				CommonSetting_Statusbar sStatusbar;
-				sStatusbar.m_bDispUniInSjis		= false;
-				sStatusbar.m_bDispUniInJis		= false;
-				sStatusbar.m_bDispUniInEuc		= false;
-				sStatusbar.m_bDispUtf8Codepoint	= false;
-				sStatusbar.m_bDispSPCodepoint	= false;
-
-				WCHAR szMsg[128];
-				WCHAR szCode[CODE_CODEMAX][32];
-				wchar_t szChar[3];
-				int nCharChars = CNativeW::GetSizeOfChar( pLine, nLineLen, nIdx );
-				memcpy(szChar, &pLine[nIdx], nCharChars * sizeof(wchar_t));
-				szChar[nCharChars] = L'\0';
-				for( int i = 0; i < CODE_CODEMAX; i++ ){
-					if( i == CODE_SJIS || i == CODE_JIS || i == CODE_EUC || i == CODE_LATIN1 || i == CODE_UNICODE || i == CODE_UTF8 || i == CODE_CESU8 ){
-						//auto_sprintf( szCaretChar, L"%04x", );
-						//任意の文字コードからUnicodeへ変換する		2008/6/9 Uchi
-						CCodeBase* pCode = CCodeFactory::CreateCodeBase((ECodeType)i, false);
-						EConvertResult ret = pCode->UnicodeToHex(&pLine[nIdx], nLineLen - nIdx, szCode[i], &sStatusbar);
-						delete pCode;
-						if (ret != RESULT_COMPLETE) {
-							// うまくコードが取れなかった
-							wcscpy(szCode[i], L"-");
-						}
-					}
-				}
-				// コードポイント部（サロゲートペアも）
-				WCHAR szCodeCP[32];
-				sStatusbar.m_bDispSPCodepoint = true;
-				CCodeBase* pCode = CCodeFactory::CreateCodeBase(CODE_UNICODE, false);
-				EConvertResult ret = pCode->UnicodeToHex(&pLine[nIdx], nLineLen - nIdx, szCodeCP, &sStatusbar);
-				delete pCode;
-				if (ret != RESULT_COMPLETE) {
-					// うまくコードが取れなかった
-					wcscpy(szCodeCP, L"-");
-				}
-
-				// メッセージボックス表示
-				auto_sprintf(szMsg, LS(STR_ERR_DLGEDITWND13),
-					szChar, szCodeCP, szCode[CODE_SJIS], szCode[CODE_JIS], szCode[CODE_EUC], szCode[CODE_LATIN1], szCode[CODE_UNICODE], szCode[CODE_UTF8], szCode[CODE_CESU8]);
-				::MessageBox( hWnd, szMsg, GSTR_APPNAME, MB_OK );
-			}
-		}
-	}
-}
-
 /*!
  * エディターコマンドを実行する
  *
@@ -1281,8 +1217,6 @@ LRESULT CEditWnd::DispatchEvent(
 	int					nPane;
 	EditInfo*			pfi;
 
-	UINT				idCtl;	/* コントロールのID */
-	LPDRAWITEMSTRUCT	lpdis;	/* 項目描画情報 */
 	UINT				uItem;
 	LRESULT				lRes;
 	CTypeConfig			cTypeNew;
@@ -1358,33 +1292,12 @@ LRESULT CEditWnd::DispatchEvent(
 		return 0;
 
 	case WM_DRAWITEM:
-		idCtl = (UINT) wParam;				/* コントロールのID */
-		lpdis = (DRAWITEMSTRUCT*) lParam;	/* 項目描画情報 */
-		if( IDW_STATUSBAR == idCtl ){
-			if( 5 == lpdis->itemID ){ // 2003.08.26 Moca idがずれて作画されなかった
-				int	nColor;
-				if( m_pShareData->m_sFlags.m_bRecordingKeyMacro	/* キーボードマクロの記録中 */
-				 && m_pShareData->m_sFlags.m_hwndRecordingKeyMacro == GetHwnd()	/* キーボードマクロを記録中のウィンドウ */
-				){
-					nColor = COLOR_BTNTEXT;
-				}else{
-					nColor = COLOR_3DSHADOW;
-				}
-				::SetTextColor( lpdis->hDC, ::GetSysColor( nColor ) );
-				::SetBkMode( lpdis->hDC, TRANSPARENT );
-
-				// 2003.08.26 Moca 上下中央位置に作画
-				TEXTMETRIC tm;
-				::GetTextMetrics( lpdis->hDC, &tm );
-				int y = ( lpdis->rcItem.bottom - lpdis->rcItem.top - tm.tmHeight + 1 ) / 2 + lpdis->rcItem.top;
-				::TextOutW(lpdis->hDC, lpdis->rcItem.left, y, PSZ_ARGS(L"REC"));
-				if( COLOR_BTNTEXT == nColor ){
-					::TextOutW(lpdis->hDC, lpdis->rcItem.left + 1, y, PSZ_ARGS(L"REC"));
-				}
-			}
-			return 0;
+		if (IDW_STATUSBAR == UINT(wParam))
+		{
+			FORWARD_WM_REFLECT_DRAWITEM(m_cStatusBar.GetStatusHwnd(), lParam, m_cStatusBar.DispatchEvent);
 		}
-		return FALSE;
+		return 0L;
+
 	case WM_PAINT:
 		return OnPaint( hwnd, uMsg, wParam, lParam );
 
@@ -1548,80 +1461,9 @@ LRESULT CEditWnd::DispatchEvent(
 		pnmh = (LPNMHDR) lParam;
 		//	From Here Feb. 15, 2004 genta
 		//	ステータスバーのダブルクリックでモード切替ができるようにする
-		if( m_cStatusBar.GetStatusHwnd() && pnmh->hwndFrom == m_cStatusBar.GetStatusHwnd() ){
-			if( pnmh->code == NM_DBLCLK ){
-				LPNMMOUSE mp = (LPNMMOUSE) lParam;
-				if( mp->dwItemSpec == 6 ){	//	上書き/挿入
-					GetDocument()->HandleCommand( F_CHGMOD_INS );
-				}
-				else if( mp->dwItemSpec == 5 ){	//	マクロの記録開始・終了
-					GetDocument()->HandleCommand( F_RECKEYMACRO );
-				}
-				else if( mp->dwItemSpec == 1 ){	//	桁位置→行番号ジャンプ
-					GetDocument()->HandleCommand( F_JUMP_DIALOG );
-				}
-				else if( mp->dwItemSpec == 3 ){	//	文字コード→各種コード
-					ShowCodeBox( GetHwnd(), GetDocument() );
-				}
-				else if( mp->dwItemSpec == 4 ){	//	文字コードセット→文字コードセット指定
-					GetDocument()->HandleCommand( F_CHG_CHARSET );
-				}
-			}
-			else if( pnmh->code == NM_RCLICK ){
-				LPNMMOUSE mp = (LPNMMOUSE) lParam;
-				if( mp->dwItemSpec == 2 ){	//	入力改行モード
-					m_cMenuDrawer.ResetContents();
-					HMENU hMenuPopUp = ::CreatePopupMenu();
-					m_cMenuDrawer.MyAppendMenu( hMenuPopUp, MF_BYPOSITION | MF_STRING, F_CHGMOD_EOL_CRLF,
-						LS( F_CHGMOD_EOL_CRLF ), L"C" ); // 入力改行コード指定(CRLF)
-					m_cMenuDrawer.MyAppendMenu( hMenuPopUp, MF_BYPOSITION | MF_STRING, F_CHGMOD_EOL_LF,
-						LS( F_CHGMOD_EOL_LF ), L"L" ); // 入力改行コード指定(LF)
-					m_cMenuDrawer.MyAppendMenu( hMenuPopUp, MF_BYPOSITION | MF_STRING, F_CHGMOD_EOL_CR,
-						LS( F_CHGMOD_EOL_CR ), L"R" ); // 入力改行コード指定(CR)
-					// 拡張EOLが有効の時だけ表示
-					if( GetDllShareData().m_Common.m_sEdit.m_bEnableExtEol ){
-						m_cMenuDrawer.MyAppendMenu( hMenuPopUp, MF_BYPOSITION | MF_STRING, F_CHGMOD_EOL_NEL,
-							LS(STR_EDITWND_MENU_NEL), L"", TRUE, -2 ); // 入力改行コード指定(NEL)
-						m_cMenuDrawer.MyAppendMenu( hMenuPopUp, MF_BYPOSITION | MF_STRING, F_CHGMOD_EOL_LS,
-							LS(STR_EDITWND_MENU_LS), L"", TRUE, -2 ); // 入力改行コード指定(LS)
-						m_cMenuDrawer.MyAppendMenu( hMenuPopUp, MF_BYPOSITION | MF_STRING, F_CHGMOD_EOL_PS,
-							LS(STR_EDITWND_MENU_PS), L"", TRUE, -2 ); // 入力改行コード指定(PS)
-					}
-
-					//	mp->ptはステータスバー内部の座標なので，スクリーン座標への変換が必要
-					POINT	po = mp->pt;
-					::ClientToScreen( m_cStatusBar.GetStatusHwnd(), &po );
-					EFunctionCode nId = (EFunctionCode)::TrackPopupMenu(
-						hMenuPopUp,
-						TPM_CENTERALIGN
-						| TPM_BOTTOMALIGN
-						| TPM_RETURNCMD
-						| TPM_LEFTBUTTON
-						,
-						po.x,
-						po.y,
-						0,
-						GetHwnd(),
-						nullptr
-					);
-					::DestroyMenu( hMenuPopUp );
-					EEolType nEOLCode;
-					switch(nId){
-					case F_CHGMOD_EOL_CRLF:	nEOLCode = EEolType::cr_and_lf; break;
-					case F_CHGMOD_EOL_CR:	nEOLCode = EEolType::carriage_return; break;
-					case F_CHGMOD_EOL_LF:	nEOLCode = EEolType::line_feed; break;
-					case F_CHGMOD_EOL_NEL:	nEOLCode = EEolType::next_line; break;
-					case F_CHGMOD_EOL_PS:	nEOLCode = EEolType::paragraph_separator; break;
-					case F_CHGMOD_EOL_LS:	nEOLCode = EEolType::line_separator; break;
-					default:
-						nEOLCode = EEolType::none;
-					}
-					if( !CEol::IsNone( nEOLCode ) ){
-						GetActiveView().GetCommander().HandleCommand( F_CHGMOD_EOL, true, static_cast<LPARAM>(nEOLCode), 0, 0, 0 );
-					}
-				}
-			}
-			return 0L;
+		if (IDW_STATUSBAR == pnmh->idFrom)
+		{
+			return FORWARD_WM_REFLECT_NOTIFY(m_cStatusBar.GetStatusHwnd(), pnmh->idFrom, pnmh, m_cStatusBar.DispatchEvent);
 		}
 		//	To Here Feb. 15, 2004 genta
 
@@ -3210,6 +3052,8 @@ LRESULT CEditWnd::OnSize( WPARAM wParam, LPARAM lParam )
 
 LRESULT CEditWnd::OnSize2( WPARAM wParam, LPARAM lParam, bool bUpdateStatus )
 {
+	UNREFERENCED_PARAMETER(bUpdateStatus);
+
 	HWND		hwndToolBar;
 	int			cx;
 	int			cy;
@@ -3286,61 +3130,10 @@ LRESULT CEditWnd::OnSize2( WPARAM wParam, LPARAM lParam, bool bUpdateStatus )
 		bMiniMapSizeBox = false;
 	}
 	nStatusBarHeight = 0;
-	if( nullptr != m_cStatusBar.GetStatusHwnd() ){
-		::SendMessage( m_cStatusBar.GetStatusHwnd(), WM_SIZE, wParam, lParam );
-		::GetClientRect( m_cStatusBar.GetStatusHwnd(), &rc );
-		//	May 12, 2000 genta
-		//	2カラム目に改行コードの表示を挿入
-		//	From Here
-		// 2003.08.26 Moca CR0LF0廃止に従い、適当に調整
-		// 2004-02-28 yasu 文字列を出力時の書式に合わせる
-		// 幅を変えた場合にはCEditView::ShowCaretPosInfo()での表示方法を見直す必要あり．
-		// ※pszLabel[3]: ステータスバー文字コード表示領域は大きめにとっておく
-		const WCHAR* pszLabel[] = { L"", L"99999 行 9999 列", L"CRLF", L"AAAAAAAAAAAA", L"UTF-16 BOM付", L"REC", L"上書", L"9999 %" };	//Oct. 30, 2000 JEPRO 千万行も要らん	文字コード枠を広げる 2008/6/21	Uchi
-		constexpr auto nStArrNum = std::size(pszLabel);
-		int nStArr[std::size(pszLabel)] = {};
-		//	To Here
-		int			nAllWidth = rc.right - rc.left;
-		int			nSbxWidth = ::GetSystemMetrics(SM_CXVSCROLL) + ::GetSystemMetrics(SM_CXEDGE); // サイズボックスの幅
-		int			nBdrWidth = ::GetSystemMetrics(SM_CXSIZEFRAME) + ::GetSystemMetrics(SM_CXEDGE) * 2; // 境界の幅
-		SIZE		sz;
-		HDC			hdc;
-
-		// 2004-02-28 yasu
-		// 正確な幅を計算するために、表示フォントを取得してhdcに選択させる。
-		hdc = ::GetDC( m_cStatusBar.GetStatusHwnd() );
-		HFONT hFont = (HFONT)::SendMessage(m_cStatusBar.GetStatusHwnd(), WM_GETFONT, 0, 0);
-		if (hFont != nullptr)
-		{
-			hFont = (HFONT)::SelectObject(hdc, hFont);
-		}
-		nStArr[nStArrNum - 1] = nAllWidth;
-		if( wParam != SIZE_MAXIMIZED ){
-			nStArr[nStArrNum - 1] -= nSbxWidth;
-		}
-		for (int i = nStArrNum - 1; i > 0; --i) {
-			::GetTextExtentPoint32W(hdc, PSZ_ARGS(pszLabel[i]), &sz);
-			nStArr[i - 1] = nStArr[i] - ( sz.cx + nBdrWidth );
-		}
-
-		//	Nov. 8, 2003 genta
-		//	初期状態ではすべての部分が「枠あり」だが，メッセージエリアは枠を描画しないようにしている
-		//	ため，初期化時の枠が変な風に残ってしまう．初期状態で枠を描画させなくするため，
-		//	最初に「枠無し」状態を設定した後でバーの分割を行う．
-		if( bUpdateStatus ){
-			m_cStatusBar.SetStatusText(0, SBT_NOBORDERS, L"");
-		}
-
-		ApiWrap::StatusBar_SetParts( m_cStatusBar.GetStatusHwnd(), nStArrNum, nStArr );
-		if (hFont != nullptr)
-		{
-			::SelectObject(hdc, hFont);
-		}
-		::ReleaseDC( m_cStatusBar.GetStatusHwnd(), hdc );
-
-		::UpdateWindow( m_cStatusBar.GetStatusHwnd() );	// 2006.06.17 ryoji 即時描画でちらつきを減らす
-		::GetWindowRect( m_cStatusBar.GetStatusHwnd(), &rc );
-		nStatusBarHeight = rc.bottom - rc.top;
+	if (const auto hWndStatus = m_cStatusBar.GetStatusHwnd())
+	{
+		::SetWindowPos(hWndStatus, nullptr, 0, cy - m_cStatusBar.GetStatusBarHeight(), cx, cy, SWP_NOZORDER | SWP_DRAWFRAME | SWP_NOREPOSITION);
+		nStatusBarHeight = m_cStatusBar.GetStatusBarHeight();
 		bMiniMapSizeBox = false;
 	}
 	::GetClientRect( GetHwnd(), &rcClient );

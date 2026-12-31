@@ -30,9 +30,6 @@
 
 #include "charset/charset.h"
 
-/* ウィンドウのID */
-#define IDW_STATUSBAR 123
-
 /* ダイアログ表示方法 */ // アウトラインウィンドウ用に作成 20060201 aroka
 enum enumShowDlg {
 	SHOW_NORMAL			= 0,

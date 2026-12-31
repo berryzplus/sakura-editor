@@ -282,6 +282,15 @@ bool SetWindowTextW(HWND hWnd, const A& text)
 	return ::SetWindowTextW(hWnd, static_cast<LPCWSTR>(cxx::NullTerminatedString(text)));
 }
 
+/*!
+ * @brief ステータスバー内のパーツの数と幅を設定する
+ */
+template<std::ranges::input_range R>
+int StatusBar_SetParts(HWND hWnd, const R& parts)
+{
+	return (int)::SendMessageW(hWnd, SB_SETPARTS, WPARAM(std::size(parts)), LPARAM(std::data(parts)));
+}
+
 } // namespace apiwrap
 
 //チェックボックス
