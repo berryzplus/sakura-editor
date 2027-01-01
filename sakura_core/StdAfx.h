@@ -81,6 +81,10 @@
 // ※順序制約を保つため、必要な場合に限り、このブロックとの二重インクルードを許容する。
 //
 
+// <crtdbg.h>を使ったメモリリークチェックはインクルード順に制限がある。
+//   <Windows.h>より前に<crtdbg.h>をインクルードする
+#include "config/build_config.h"
+
 // <Windows.h>が内部でインクルードする<winnt.h>は、不完全なNTSTATUSを定義する。
 //   定義が<ntstatus.h>と競合しないように WIN32_NO_STATUS を定義してからインクルードする
 #define WIN32_NO_STATUS

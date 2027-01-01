@@ -13,6 +13,13 @@
 //2007.10.18 kobake 作成
 //2009.09.10 syat メモリリークチェックを追加
 
+//crtdbg.hによるメモリリークチェックを使うにはインクルード順を守る必要がある
+#if defined(_MSC_VER) && defined(_DEBUG)
+	#ifdef _WINDOWS_
+		#error This header must be included before <Windows.h>.
+	#endif // ifdef _WINDOWS_
+#endif // if defined(_MSC_VER) &&  defined(_DEBUG)
+
 /*!
 	厳格なintを使うかどうか。
 
