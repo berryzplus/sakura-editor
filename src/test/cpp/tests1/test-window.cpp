@@ -39,6 +39,7 @@
 #include "typeprop/CDlgSameColor.h"
 #include "typeprop/CDlgTypeAscertain.h"
 #include "typeprop/CDlgTypeList.h"
+#include "window/CSplitBoxWnd.h"
 
 #include "dlg/MockCDlgInput1.hpp"
 #include "dlg/MockCDlgOpenFile.hpp"
@@ -5795,6 +5796,23 @@ TEST_F(EditWndTest, COutputAdapter_IsActiveDebugWindow001)
 }
 
 /*!
+ * @brief ファンクションキーウィンドウのテスト
+ */
+TEST_F(EditWndTest, CFuncKeyWnd)
+{
+	// 本来はちゃんとテストすべきだが、大変なので簡易版テストを用意する
+
+	auto& funcKeyWnd = pcEditWnd->m_cFuncKeyWnd;
+
+	FORWARD_WM_SIZE(nullptr, 0, 720, 480L, funcKeyWnd.DispatchEvent);
+	FORWARD_WM_COMMAND(nullptr, 0, nullptr, BN_CLICKED, funcKeyWnd.DispatchEvent);
+
+	FORWARD_WM_TIMER(nullptr, 0, funcKeyWnd.DispatchEvent);
+
+	EXPECT_THAT(funcKeyWnd.DispatchEvent(nullptr, WM_NULL, 0L, 0L), IsFalse());
+}
+
+/*!
  * @brief ツールバー検索コンボボックスのテスト
  */
 TEST_F(EditWndTest, CMainToolBar_SearchBox101)
@@ -5824,6 +5842,120 @@ TEST_F(EditWndTest, CMainToolBar_SearchBox101)
 
 	FORWARD_WM_COMMAND(hWndToolBar, F_SEARCH_BOX, nullptr, CBN_SETFOCUS, cToolBar.DispatchEvent);
 	FORWARD_WM_COMMAND(hWndToolBar, F_SEARCH_BOX, nullptr, CBN_KILLFOCUS, cToolBar.DispatchEvent);
+}
+
+/*!
+ * @brief 分割ボックスウィンドウのテスト
+ */
+TEST_F(EditWndTest, CSplitBoxWnd)
+{
+	// 本来はちゃんとテストすべきだが、大変なので簡易版テストを用意する
+
+	const auto hInstance = G_AppInstance();
+
+	auto splitBox1 = std::make_unique<CSplitBoxWnd>();
+	auto& vsplitBox = *splitBox1;
+	vsplitBox.Create( hInstance, nullptr, TRUE );
+	
+	FORWARD_WM_MOUSEMOVE(nullptr, 0, 0, 0, vsplitBox.DispatchEvent);
+
+	FORWARD_WM_LBUTTONDOWN(nullptr, false, 0, 0, 0, vsplitBox.DispatchEvent);
+	FORWARD_WM_LBUTTONUP(nullptr, 0, 0, 0, vsplitBox.DispatchEvent);
+	FORWARD_WM_LBUTTONDOWN(nullptr, true, 0, 0, 0, vsplitBox.DispatchEvent);
+
+	EXPECT_THAT(vsplitBox.DispatchEvent(nullptr, WM_NULL, 0L, 0L), IsFalse());
+
+	auto splitBox2 = std::make_unique<CSplitBoxWnd>();
+	auto& hsplitBox = *splitBox2;
+	hsplitBox.Create( hInstance, nullptr, FALSE );
+
+	EXPECT_THAT(hsplitBox.DispatchEvent(nullptr, WM_NULL, 0L, 0L), IsFalse());
+
+	FORWARD_WM_MOUSEMOVE(nullptr, 0, 0, 0, hsplitBox.DispatchEvent);
+
+	FORWARD_WM_LBUTTONDOWN(nullptr, false, 0, 0, 0, hsplitBox.DispatchEvent);
+	FORWARD_WM_LBUTTONUP(nullptr, 0, 0, 0, hsplitBox.DispatchEvent);
+	FORWARD_WM_LBUTTONDOWN(nullptr, true, 0, 0, 0, hsplitBox.DispatchEvent);
+
+	EXPECT_THAT(hsplitBox.DispatchEvent(nullptr, WM_NULL, 0L, 0L), IsFalse());
+}
+
+/*!
+ * @brief 分割線ウィンドウのテスト
+ */
+TEST_F(EditWndTest, CSpliterWnd)
+{
+	// 本来はちゃんとテストすべきだが、大変なので簡易版テストを用意する
+
+	auto& splitterWnd = pcEditWnd->m_cSplitterWnd;
+
+	FORWARD_WM_SIZE(nullptr, 0, 720, 480L, splitterWnd.DispatchEvent);
+	FORWARD_WM_MOUSEMOVE(nullptr, 360, 240, 0L, splitterWnd.DispatchEvent);
+
+	FORWARD_WM_LBUTTONDOWN(nullptr, false, 0, 0, 0, splitterWnd.DispatchEvent);
+	FORWARD_WM_LBUTTONUP(nullptr, 0, 0, 0, splitterWnd.DispatchEvent);
+	FORWARD_WM_LBUTTONDOWN(nullptr, true, 0, 0, 0, splitterWnd.DispatchEvent);
+
+	EXPECT_THAT(splitterWnd.DispatchEvent(nullptr, WM_NULL, 0L, 0L), IsFalse());
+}
+
+/*!
+ * @brief タブウィンドウのテスト
+ */
+TEST_F(EditWndTest, CTabWnd)
+{
+	// 本来はちゃんとテストすべきだが、大変なので簡易版テストを用意する
+
+	using target = CTabWnd;
+	auto& tabWnd = pcEditWnd->m_cTabWnd;
+
+	FORWARD_WM_SIZE(nullptr, 0, 720, 480L, tabWnd.DispatchEvent);
+	FORWARD_WM_MOUSEMOVE(nullptr, 360, 240, 0L, tabWnd.DispatchEvent);
+
+	FORWARD_WM_LBUTTONDOWN(nullptr, false, 0, 0, 0, tabWnd.DispatchEvent);
+	FORWARD_WM_LBUTTONUP(nullptr, 0, 0, 0, tabWnd.DispatchEvent);
+	FORWARD_WM_LBUTTONDOWN(nullptr, true, 0, 0, 0, tabWnd.DispatchEvent);
+
+	FORWARD_WM_RBUTTONDOWN(nullptr, false, 0, 0, 0, tabWnd.DispatchEvent);
+
+	FORWARD_WM_TIMER(nullptr, 1, tabWnd.DispatchEvent);
+
+	EXPECT_THAT(tabWnd.DispatchEvent(nullptr, WM_NULL, 0L, 0L), IsFalse());
+}
+
+/*!
+ * @brief 辞書Tipウィンドウのテスト
+ */
+TEST_F(EditWndTest, CTipWnd)
+{
+	// 本来はちゃんとテストすべきだが、大変なので簡易版テストを用意する
+
+	auto& tipWnd = GetActiveView().m_cTipWnd;
+
+	const auto hInstance = G_AppInstance();
+	tipWnd.Create(hInstance, nullptr);
+
+	tipWnd.m_cKey = L"辞書キーワード(見出し)";
+	tipWnd.m_cInfo = L"辞書キーワードの説明\\nこの文字列には改行が含まれる可能性がある。";
+
+	tipWnd.GetWindowSize(nullptr);
+
+	CMyRect rc{};
+	tipWnd.GetWindowSize(&rc);
+
+	tipWnd.Show(100, 100);
+
+	tipWnd.GetInfoText();
+
+	const auto hWnd = tipWnd.GetHwnd();
+	::ShowWindow(hWnd, SW_SHOW);
+	::UpdateWindow(hWnd);
+
+	BlockingHook(nullptr);
+
+	tipWnd.Hide();
+
+	::DestroyWindow(hWnd);
 }
 
 /*!
