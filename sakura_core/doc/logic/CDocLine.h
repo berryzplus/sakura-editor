@@ -23,6 +23,7 @@
 #include "util/design_template.h"
 #include "basis/CEol.h"
 #include "basis/primitive.h"
+#include "config/build_config.h" // for USE_STRICT_INT
 #include "mem/CMemory.h"
 #include "mem/CNativeW.h"
 

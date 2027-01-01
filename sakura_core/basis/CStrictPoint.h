@@ -10,6 +10,7 @@
 #pragma once
 
 #include "basis/primitive.h"
+#include "config/build_config.h" // for USE_STRICT_INT
 
 //単位が明示的に区別されたポイント型。※POINTは継承しないことにした
 /*

@@ -21,7 +21,6 @@
 #include "_main/CCommandLine.h"
 #include "_main/CNormalProcess.h"
 #include "basis/CErrorInfo.h"
-#include "config/app_constants.h"
 #include "window/CEditWnd.h"
 #include "version.h"
 
@@ -36,7 +35,7 @@
 
 	@date 2007/09/21 kobake 整理
  */
-LPCWSTR GetAppName( void )
+LPCWSTR GetAppName()
 {
 	// アプリ名をリソースから読み込む
 	return LS(STR_GSTR_APPNAME);

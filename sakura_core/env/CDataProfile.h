@@ -12,6 +12,7 @@
 #include "env/CProfile.h"
 
 #include "basis/SakuraBasis.h"
+#include "config/build_config.h" // for USE_STRICT_INT
 #include "util/StaticType.h"
 
 #include <Windows.h>

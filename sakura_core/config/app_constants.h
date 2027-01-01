@@ -1,7 +1,7 @@
 ﻿/*! @file */
 /*
 	Copyright (C) 2008, kobake
-	Copyright (C) 2018-2022, Sakura Editor Organization
+	Copyright (C) 2018-2026, Sakura Editor Organization
 
 	SPDX-License-Identifier: Zlib
 */
@@ -9,13 +9,14 @@
 #define SAKURA_APP_CONSTANTS_30AEF8B3_BD9C_404E_B5CE_CDFE9E8FE451_H_
 #pragma once
 
-#include "build_config.h"
+#include "config/maxdata.h"
+#include "config/system_constants.h"
 
 // -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- //
 //                           名前                              //
 // -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- //
 
-LPCWSTR GetAppName( void );
+LPCWSTR GetAppName();
 
 #define GSTR_APPNAME_W  GetAppName()		//!< アプリ名の文字列
 #define GSTR_APPNAME    GSTR_APPNAME_W

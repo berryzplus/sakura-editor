@@ -19,6 +19,22 @@
 #define SAKURA_SYSTEM_CONSTANTS_DACC287C_DAC4_4FC7_8AEC_8DB5BE6BFB8B_H_
 #pragma once
 
+#include "config/build_config.h"
+
+// 外部との通信に使う定数型はここに定義すべき。
+//   ECodeType
+//   EEolType
+//   CP_SJIS
+//   など
+
+#include "Funccode_enum.h"	// EFunctionCode
+
+#include <Windows.h>
+#include <windowsx.h>
+
+// リソース識別子もシステムとのI/Fに使う定数なので、ここでインクルードする
+#include "sakura_rc.h"
+
 // -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- //
 //                       定数命名補助                          //
 // -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- //

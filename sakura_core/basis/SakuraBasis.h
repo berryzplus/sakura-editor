@@ -12,6 +12,7 @@
 #include <Windows.h> //POINT,LONG
 
 #include "basis/primitive.h" // for Int
+#include "config/build_config.h" // for USE_STRICT_INT
 
 // -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- //
 //                      １次元型の定義                         //
