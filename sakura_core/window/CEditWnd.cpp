@@ -1208,6 +1208,7 @@ LRESULT CEditWnd::DispatchEvent(
 
 	switch (uMsg) {
 // clang-format off
+	HANDLE_MSG(hWnd, WM_SIZE,							OnSize);
 	HANDLE_MSG(hWnd, WM_DROPFILES,						OnDropFiles);
 // clang-format on
 
@@ -1294,14 +1295,6 @@ LRESULT CEditWnd::DispatchEvent(
 	case MYWM_SHOWOWNEDPOPUPS:
 		::ShowOwnedPopups( m_hWnd, (BOOL)wParam );	// 2007.10.22 ryoji
 		return 0L;
-
-	case WM_SIZE:
-//		MYTRACE( L"WM_SIZE\n" );
-		/* WM_SIZE 処理 */
-		if( SIZE_MINIMIZED == wParam ){
-			this->UpdateCaption();
-		}
-		return OnSize( wParam, lParam );
 
 	//From here 2003.05.31 MIK
 	case WM_MOVE:
@@ -1855,9 +1848,11 @@ LRESULT CEditWnd::DispatchEvent(
 	case MYWM_TAB_WINDOW_NOTIFY:
 		m_cTabWnd.TabWindowNotify( wParam, lParam );
 		{
-			RECT		rc;
+			CMyRect rc{};
 			::GetClientRect( GetHwnd(), &rc );
-			OnSize2( m_nWinSizeType, MAKELONG( rc.right - rc.left, rc.bottom - rc.top ), false );
+
+			FORWARD_WM_SIZE(hWnd, m_nWinSizeType, rc.Width(), rc.Height(), DispatchEvent);
+
 			GetActiveView().SetIMECompFormPos();
 		}
 		return 0L;
@@ -2874,19 +2869,37 @@ void CEditWnd::PrintPreviewModeONOFF()
 	return;
 }
 
-/* WM_SIZE 処理 */
-LRESULT CEditWnd::OnSize( WPARAM wParam, LPARAM lParam )
+/*!
+ * @brief WM_SIZEハンドラ
+ *
+ *
+ */
+void CEditWnd::OnSize(HWND hWnd, UINT state, int cx, int cy)
 {
-	return OnSize2(wParam, lParam, true);
-}
+	if (SIZE_MINIMIZED == state ||
+		SIZE_RESTORED == state &&
+		!::IsIconic( hWnd ))
+	{
+		// 最小化されたときはキャプションだけ更新して抜ける
+		UpdateCaption();
+		return;
+	}
 
-LRESULT CEditWnd::OnSize2( WPARAM wParam, LPARAM lParam, bool bUpdateStatus )
-{
-	UNREFERENCED_PARAMETER(bUpdateStatus);
+	// SIZEBOX問題
+	bool bSizeBox = true;
+	// 最大化された、または、元に戻した結果最大化表示になった
+	if (SIZE_MAXIMIZED == state ||
+		SIZE_RESTORED == state &&
+		::IsZoomed( hWnd ))
+	{
+		// 最大化されたときはサイズボックスを非表示にする
+		bSizeBox = false;
+	}
+
+	const auto wParam = static_cast<WPARAM>(state);
+	const auto lParam = MAKELPARAM(cx, cy);
 
 	HWND		hwndToolBar;
-	int			cx;
-	int			cy;
 	int			nToolBarHeight;
 	int			nStatusBarHeight;
 	int			nFuncKeyWndHeight;
@@ -2896,9 +2909,6 @@ LRESULT CEditWnd::OnSize2( WPARAM wParam, LPARAM lParam, bool bUpdateStatus )
 //	変数削除
 
 	RECT		rcWin;
-
-	cx = LOWORD( lParam );
-	cy = HIWORD( lParam );
 
 	/* ウィンドウサイズ継承 */
 	if( wParam != SIZE_MINIMIZED ){						/* 最小化は継承しない */
@@ -2955,16 +2965,12 @@ LRESULT CEditWnd::OnSize2( WPARAM wParam, LPARAM lParam, bool bUpdateStatus )
 	}
 	//@@@ From Here 2003.05.31 MIK
 	//@@@ To Here 2003.05.31 MIK
-	bool bMiniMapSizeBox = true;
-	if( wParam == SIZE_MAXIMIZED ){
-		bMiniMapSizeBox = false;
-	}
 	nStatusBarHeight = 0;
 	if (const auto hWndStatus = m_cStatusBar.GetStatusHwnd())
 	{
 		::SetWindowPos(hWndStatus, nullptr, 0, cy - m_cStatusBar.GetStatusBarHeight(), cx, cy, SWP_NOZORDER | SWP_DRAWFRAME | SWP_NOREPOSITION);
 		nStatusBarHeight = m_cStatusBar.GetStatusBarHeight();
-		bMiniMapSizeBox = false;
+		bSizeBox = false;
 	}
 	::GetClientRect( GetHwnd(), &rcClient );
 
@@ -3009,7 +3015,6 @@ LRESULT CEditWnd::OnSize2( WPARAM wParam, LPARAM lParam, bool bUpdateStatus )
 				bHidden = true;
 				ShowWindow( m_cTabWnd.GetHwnd(), SW_HIDE );
 			}
-			bool	bSizeBox = true;
 			if( nullptr != m_cStatusBar.GetStatusHwnd() ){
 				bSizeBox = false;
 			}
@@ -3034,7 +3039,6 @@ LRESULT CEditWnd::OnSize2( WPARAM wParam, LPARAM lParam, bool bUpdateStatus )
 			}
 			nTabHeightBottom = rc.bottom - rc.top;
 			nTabWndHeight = 0;
-			bMiniMapSizeBox = false;
 		}
 		if( bHidden ){
 			::ShowWindow( m_cTabWnd.GetHwnd(), SW_SHOW );
@@ -3063,7 +3067,6 @@ LRESULT CEditWnd::OnSize2( WPARAM wParam, LPARAM lParam, bool bUpdateStatus )
 				nFuncKeyWndHeight, TRUE
 			);
 
-			bool	bSizeBox = true;
 			if( nullptr != m_cStatusBar.GetStatusHwnd() ){
 				bSizeBox = false;
 			}
@@ -3071,7 +3074,6 @@ LRESULT CEditWnd::OnSize2( WPARAM wParam, LPARAM lParam, bool bUpdateStatus )
 				bSizeBox = false;
 			}
 			m_cFuncKeyWnd.SizeBox_ONOFF( bSizeBox );
-			bMiniMapSizeBox = false;
 		}
 		::UpdateWindow( m_cFuncKeyWnd.GetHwnd() );	// 2006.06.17 ryoji 即時描画でちらつきを減らす
 	}
@@ -3102,7 +3104,7 @@ LRESULT CEditWnd::OnSize2( WPARAM wParam, LPARAM lParam, bool bUpdateStatus )
 			TRUE
 		);
 		if( eDockSideFL == DOCKSIDE_RIGHT || eDockSideFL == DOCKSIDE_BOTTOM ){
-			bMiniMapSizeBox = false;
+			bSizeBox = false;
 		}
 	}
 
@@ -3117,6 +3119,7 @@ LRESULT CEditWnd::OnSize2( WPARAM wParam, LPARAM lParam, bool bUpdateStatus )
 			(eDockSideFL == DOCKSIDE_TOP || eDockSideFL == DOCKSIDE_BOTTOM)? nHeight - nFuncListHeight: nHeight,
 			TRUE
 		);
+		const auto bMiniMapSizeBox = bSizeBox;
 		m_cMiniMapView.SplitBoxOnOff( FALSE, FALSE, bMiniMapSizeBox );
 	}
 
@@ -3129,8 +3132,6 @@ LRESULT CEditWnd::OnSize2( WPARAM wParam, LPARAM lParam, bool bUpdateStatus )
 		TRUE
 	);
 	//@@@ To 2003.05.31 MIK
-
-	return 0L;
 }
 
 LRESULT CEditWnd::OnLButtonDown( [[maybe_unused]] WPARAM wParam, LPARAM lParam )

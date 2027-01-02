@@ -145,8 +145,7 @@ public:
 	LRESULT	DispatchEvent(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) override;
 
 	//各種イベント
-	LRESULT OnSize(WPARAM wParam, LPARAM lParam);	/* WM_SIZE 処理 */
-	LRESULT OnSize2(WPARAM wParam, LPARAM lParam, bool bUpdateStatus);
+	void	OnSize(HWND hWnd, UINT state, int cx, int cy);
 	LRESULT OnLButtonUp(WPARAM wParam, LPARAM lParam);
 	LRESULT OnLButtonDown(WPARAM wParam, LPARAM lParam);
 	LRESULT OnMouseMove(WPARAM wParam, LPARAM lParam);
